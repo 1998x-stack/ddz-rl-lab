@@ -7,6 +7,7 @@ from ddz_training.actors import label_samples
 from ddz_training.replay_buffer import ReplayBuffer
 from ddz_models.network import NetworkSpec
 from ddz_models.policy import RoleBundle
+from ddz_env.environment import DDZEnv
 
 def test_deal_aware_rewards_are_normalized():
     items=[('bid', (0.0,), (0.0,), 0, 0), ('landlord',(0.0,), (0.0,),0,1)]
@@ -41,3 +42,18 @@ def test_optional_paired_bid_teacher_trains_on_observed_inputs(tmp_path):
     assert trainer.updates==1
     with pytest.raises(ValueError,match='0..8'):
         TrainConfig(bid_counterfactual_deals=9)
+
+
+def test_actor_feature_capture_matches_encoder_without_changing_decision():
+    torch.manual_seed(31)
+    bundle = RoleBundle(NetworkSpec.v2(16))
+    obs = DDZEnv(seed=70031).current_observation()
+    plain = bundle.act(obs, random.Random(99), epsilon=1.0)
+    captured = bundle.act(obs, random.Random(99), epsilon=1.0,
+                          capture_features=True)
+    assert plain.local_index == captured.local_index
+    assert plain.observation_features is None
+    assert plain.action_features is None
+    assert captured.observation_features == bundle.encode_observation(obs)
+    assert captured.action_features == bundle.encode_action(
+        obs, obs.legal_actions[captured.local_index])

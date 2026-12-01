@@ -117,6 +117,7 @@ class GameEngine:
             raise IllegalAction(f"illegal action in phase {s.phase.value}: {action!r}")
         assert s.current_seat is not None
         seat = s.current_seat
+        event_start = len(s.events)
         s.step_index += 1
         self.action_history.append(action)
         if s.phase == Phase.CALL:
@@ -186,7 +187,9 @@ class GameEngine:
                 else:
                     s.current_seat = (seat + 1) % 3
         self.assert_invariants()
-        return self.state.events[-1]
+        # The transition event describes the submitted action. Automatic
+        # FINISHED, TRICK_RESET, LANDLORD_GRANTED or DEALT events may follow it.
+        return self.state.events[event_start]
 
     def observe(self, seat: int, *, event_limit: int | None = None) -> PlayerObservation:
         if seat not in (0, 1, 2):

@@ -22,6 +22,8 @@ class Decision:
     role: str
     q_value: float
     explored: bool
+    observation_features: tuple[float, ...] | None = None
+    action_features: tuple[float, ...] | None = None
 
 
 class RoleBundle:
@@ -39,7 +41,7 @@ class RoleBundle:
                 else encode_action(action))
 
     def act(self, obs: PlayerObservation, rng: random.Random,
-            epsilon: float = 0.0) -> Decision:
+            epsilon: float = 0.0, *, capture_features: bool = False) -> Decision:
         if not 0 <= epsilon <= 1:
             raise ValueError("epsilon must be in [0,1]")
         if not obs.legal_actions:
@@ -47,9 +49,10 @@ class RoleBundle:
         role = role_for_observation(obs)
         model = self.models[role]
         model.eval()
-        state = torch.tensor(self.encode_observation(obs), dtype=torch.float32, device=self.device)
-        candidates = torch.tensor([self.encode_action(obs, a) for a in obs.legal_actions],
-                                  dtype=torch.float32, device=self.device)
+        observation_features = self.encode_observation(obs)
+        action_features = [self.encode_action(obs, a) for a in obs.legal_actions]
+        state = torch.tensor(observation_features, dtype=torch.float32, device=self.device)
+        candidates = torch.tensor(action_features, dtype=torch.float32, device=self.device)
         with torch.inference_mode():
             scores = model.score_legal(state, candidates)
         if not bool(torch.isfinite(scores).all()):
@@ -81,7 +84,9 @@ class RoleBundle:
                 idx = max(eligible, key=adjusted.__getitem__)
         else:
             idx = rng.randrange(len(obs.legal_actions)) if exploratory else int(scores.argmax().item())
-        return Decision(idx, role, float(scores[idx].item()), exploratory)
+        return Decision(idx, role, float(scores[idx].item()), exploratory,
+                        observation_features if capture_features else None,
+                        action_features[idx] if capture_features else None)
 
     def state_dict(self) -> dict:
         return {role: net.state_dict() for role, net in self.models.items()}

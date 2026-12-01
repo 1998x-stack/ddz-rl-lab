@@ -98,7 +98,7 @@ def rollout_actor(seed: int) -> ActorResult:
         with torch.inference_mode():
             exploration = (_BID_EPSILON if obs.phase != Phase.PLAY
                            else _EPSILON) if learned else 0.0
-            choice = bundle.act(obs, rng, exploration)
+            choice = bundle.act(obs, rng, exploration, capture_features=learned)
         if learned:
             # Rule-proven preference: if there is a legal immediate finish, prefer
             # it over any legal alternative. Never declare a heuristic expert label.
@@ -108,8 +108,9 @@ def rollout_actor(seed: int) -> ActorResult:
                                 if a != finish), None) if finish else None
             good = (_ACTIVE.encode_action(obs, finish) if finish and alternative else None)
             bad = (_ACTIVE.encode_action(obs, alternative) if finish and alternative else None)
-            data.append((choice.role, _ACTIVE.encode_observation(obs),
-                         _ACTIVE.encode_action(obs, obs.legal_actions[choice.local_index]), obs.seat,
+            assert choice.observation_features is not None and choice.action_features is not None
+            data.append((choice.role, choice.observation_features,
+                         choice.action_features, obs.seat,
                          obs.deal_index, good, bad, f'{seed}:{obs.deal_index}'))
         env.step(choice.local_index, include_digest=False)
         decisions += 1

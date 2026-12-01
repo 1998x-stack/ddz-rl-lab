@@ -483,6 +483,10 @@ Only independently reviewed feedback enters optional pairwise training. The
 new terminal reward target contract intentionally prevents resuming legacy
 training checkpoints; old inference-only bundles remain schema-aware.
 Consult [the source-backed design and release gates](docs/POLICY_TRAINING_INTEGRITY.md).
+The [2026-10-26 ENV/rule/training audit](docs/DEEP_ENV_RULE_TRAINING_AUDIT_20261026.md)
+records independent paired outcomes and held-out bidding experiments; the
+[actor feature reuse audit](docs/ACTOR_FEATURE_CACHE_AUDIT_20261026.md)
+records the measured training throughput change.
 
 Optional matched-bid teacher for **new v2 training experiments only**:
 `ddz-train train --model-schema ddz-candidate-mlp-v2 --bid-counterfactual-deals 2 --episodes 200 --output runs/bid-cf-v2`.

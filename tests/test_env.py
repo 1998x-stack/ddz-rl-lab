@@ -163,3 +163,30 @@ def test_action_mask_only_acting_player():
     for seat in range(3):
         if seat != current:
             assert env.observe(seat).legal_actions == ()
+
+
+def test_transition_event_is_submitted_action_when_engine_emits_followup():
+    env = DDZEnv(2026)
+    for _ in range(3):
+        obs = env.current_observation()
+        decline = next(i for i, action in enumerate(obs.legal_actions)
+                       if action.kind == ActionKind.DECLINE_CALL)
+        transition = env.step(decline)
+        assert transition.event.kind == 'DECLINE_CALL'
+        assert transition.event.actor == obs.seat
+    assert env.engine.state.deal_index == 1
+    assert env.engine.state.events[-1].kind == 'DEALT'
+
+    rng = random.Random(431)
+    for _ in range(1200):
+        if env.done:
+            break
+        obs = env.current_observation()
+        transition = env.step(random_action_index(env, rng))
+        if transition.terminated:
+            assert transition.event.kind == 'PLAYED'
+            assert transition.event.actor == obs.seat
+            assert env.engine.state.events[-1].kind == 'FINISHED'
+            break
+    else:
+        pytest.fail('seeded game did not finish')
