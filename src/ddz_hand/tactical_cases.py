@@ -12,7 +12,7 @@ CASES=(
     ("airplane_split","structure","3 3 3 4 4 4 5 6","7 8",1,"3","3 3 3 4 4 4 5 6",None),
     ("bomb_split","structure","7 7 7 7 3 4","8 9",1,"7","7 7 7 7 3 4",None),
     ("high_first","proof","BJ 3","A 2",1,"3","BJ",None),
-    ("rocket_first","proof","SJ BJ 3 4 5 6 7","8 9 10 J Q K",3,"3","SJ BJ",None),
+    ("rocket_first","proof","SJ BJ 3 4 5 6 7","8 9 10 J Q K",5,"3","SJ BJ",None),
     ("bomb_then_single","proof","7 7 7 7 3","8 9 10 J",2,"3","7 7 7 7",None),
     ("reply_then_finish","proof","BJ 3","A 2",1,"PASS","BJ","K"),
     ("teammate_lead_finish","proof","A A","3 4",1,"PASS","A A","K K"),
