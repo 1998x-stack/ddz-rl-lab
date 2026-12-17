@@ -45,7 +45,10 @@ def verify(hand,pool,capacity,legal,sequence):
         h=tuple(x-y for x,y in zip(h,a.counts))
         if not any(h):
             return i==len(sequence)-1
-        if not unbeatable(a,p,capacity):
+        if sum(p)<=14:
+            if any(sum(b.counts)<=capacity for b in generate_plays(p,pattern_from_action(a))):
+                return False
+        elif not guaranteed_control(a,p,capacity):
             return False
     return False
 
@@ -57,7 +60,7 @@ def solve(hand,pool,capacity,legal,*,preferred=None,max_states=512):
     if any(a.kind==ActionKind.PLAY and a not in generate_plays(h) for a in legal):
         raise ValueError("illegal root play")
     roots=sorted((a for a in legal if a.kind==ActionKind.PLAY),
-                 key=lambda a:(a!=preferred,-sum(a.counts),a.pattern_key,a.counts))
+                 key=lambda a:(a.counts!=h,a!=preferred,-sum(a.counts),a.pattern_key,a.counts))
     memo={}
     states=0
     exhausted=False

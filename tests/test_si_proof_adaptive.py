@@ -63,3 +63,34 @@ def test_random_certificates_against_actual_pooled_replies():
             assert verify(h,p,3,legal,r.sequence)
             for a in r.sequence[:-1]:
                 assert not any(sum(b.counts)<=3 for b in generate_plays(p,pattern_from_action(a)))
+
+
+def test_proof_execution_on_replayed_public_states():
+    from ddz_core.actions import ActionKind
+    from ddz_core.state import Phase
+    from ddz_hand.proof import from_observation
+    p=Reasonable()
+    cases=collect(p,p,400,80,first_only=False)
+    tested=0
+    for f in cases:
+        e=restore(f)
+        o=e.observe(e.state.current_seat)
+        proof=from_observation(o)
+        if proof.status!="certified":
+            continue
+        for k in range(5):
+            w=sample_world(e,random.Random(700+k))
+            for j,a in enumerate(proof.sequence):
+                assert w.state.current_seat==o.seat and a in w.legal_actions()
+                w.step(a)
+                if j<len(proof.sequence)-1:
+                    for _ in range(2):
+                        legal=w.legal_actions()
+                        assert len(legal)==1 and legal[0].kind==ActionKind.PASS
+                        w.step(legal[0])
+            assert w.state.phase==Phase.FINISHED
+            assert w.state.winner is not None and not w.state.hands[o.seat]
+        tested+=1
+        if tested==5:
+            break
+    assert tested>=1

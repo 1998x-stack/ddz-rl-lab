@@ -15,3 +15,5 @@ Uniform public posterior and reasonable continuation; nested common worlds at 8/
 Two seeds with fresh V2–V5 checkpoints (32 episodes each), fixed-state development cohort offset 500000, separate V5 96-world reference, compare baseline/fixed64/proof-only/adaptive-only/hybrid. Separate full-game role-paired matches against V5 offset 600000, same frozen weights. No holdout, no promotion. Report coverage, cost, statuses and independent reference value; reference is noisy policy-conditional.
 
 Run: OMP_NUM_THREADS=1 python scripts/si_proof_pilot.py --output runs/proof --run-id 33726
+
+For <=14 unseen cards the verifier independently generates exact pooled replies for every nonfinal action, rather than trusting the fast certificate. A direct legal finish takes precedence over other proofs. Replay-based tests additionally execute witnesses in multiple hypothetical worlds and check that both other seats have only PASS before the terminal move. Constructed teammate-lead example only tests legal reply-to-pair finish; it is not a proof of cooperation strategy. State budget caps residual expansions, not root candidate generation or elapsed wall time.
