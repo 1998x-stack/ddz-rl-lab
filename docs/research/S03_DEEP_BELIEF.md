@@ -17,3 +17,7 @@ OMP_NUM_THREADS=1 python scripts/s03_deep_belief.py --output runs/deep-belief --
 
 ## Follow-up
 Learn likelihoods from diverse frozen RL policy populations, reconstruct full histories efficiently, add sequential likelihood and latent opponent identity, compare against direct posterior models on identical deals, test particle budget/ESS and mixture calibration on development, then independent holdout and actual decision-value ablation. Counterfactual integration remains gated; no model promotion.
+
+## Optional offline sampler
+
+Behavior posterior now exposes joint rank counts and physical hand samples. The existing offline sampler bridge accepts it with the same public-context check. No default changes. Stage-specific Brier/MAE are reported for early (more than 24 hidden cards), mid (11–24) and late (up to 10). This is a pilot; no policy-value evaluation yet. Completed-game filtering can induce selection bias. Reconstruction currently assumes the default rules unless an explicit RuleConfig is passed to History.

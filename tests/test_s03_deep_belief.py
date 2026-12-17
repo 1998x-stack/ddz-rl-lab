@@ -61,3 +61,22 @@ def test_fit():
     examples=[(x,0)]*128
     w,loss=fit(examples,epochs=8)
     assert loss[-1]<loss[0] and w[0]>0
+
+
+def test_behavior_sampler_bridge():
+    from ddz_belief.sampler import prepare_sampler
+    from ddz_core.actions import ActionKind
+    env=DDZEnv(22)
+    while env.current_observation().phase!=Phase.PLAY:
+        o=env.current_observation()
+        kind=ActionKind.CALL if o.phase==Phase.CALL else ActionKind.DECLINE_ROB
+        env.step(next(i for i,a in enumerate(o.legal_actions) if a.kind==kind))
+    obs=env.current_observation()
+    def predict(o):
+        return infer(History(o),TEACHER,random.Random(8),particles=16)
+    sample=prepare_sampler(env.engine,predict)
+    other=sample_world(env.engine,random.Random(5))
+    w=sample(random.Random(9))
+    assert w.observe(obs.seat)==obs
+    assert w.state.hands==prepare_sampler(other,predict)(random.Random(9)).state.hands
+    w.assert_invariants()

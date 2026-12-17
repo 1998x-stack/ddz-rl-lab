@@ -61,7 +61,7 @@ def paired(rows,name,seed):
     ds=[mean(v) for v in grouped.values()]
     rng=random.Random(seed)
     boot=sorted(mean(rng.choices(ds,k=len(ds))) for _ in range(2000))
-    return {"delta":mean(ds),"ci":[boot[50],boot[1950]],"deals":len(ds)}
+    return {"delta":mean(ds),"ci":[boot[50],boot[1950]] if len(ds)>1 else None,"deals":len(ds)}
 
 def evaluate(rows,learned,truth,seed,particles):
     result=[]
@@ -90,7 +90,14 @@ def evaluate(rows,learned,truth,seed,particles):
                 particle=len(ess),mean_ess=mean(ess) if ess else None,
                 fallback=sum(v["fallback"] for v in vals),
                 action_nll=mean(v["action_nll"] for v in vals))
-    return {"observations":len(result),"summary":summary,
+    by_stage={}
+    for stage in ("early","mid","late"):
+        group=[r for r in result if r["stage"]==stage]
+        if group:
+            by_stage[stage]={"observations":len(group),"deals":len({r["deal"] for r in group}),
+                **{n:{"brier":mean(r["models"][n]["brier"] for r in group),
+                       "mae":mean(r["models"][n]["mae"] for r in group)} for n in ("uniform","learned","oracle_policy")}}
+    return {"observations":len(result),"summary":summary,"by_stage":by_stage,
             "contrasts":{n:paired(result,n,seed) for n in ("learned","oracle_policy")},
             "rows":result}
 

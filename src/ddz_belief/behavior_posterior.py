@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from math import exp,log
 import numpy as np
 from .distribution import Belief
+from ddz_core.cards import card_rank
 
 def enumerate_counts(c,limit):
     """Return all feasible rank allocations or None after limit+1."""
@@ -40,6 +41,10 @@ class Posterior:
     particles: int
     shrinkage: float
     fallback: bool
+    @property
+    def context(self):
+        return self.prior.context
+
     def marginals(self):
         p=np.zeros((2,15,5))
         for x,w in zip(self.counts,self.weights):
@@ -51,6 +56,18 @@ class Posterior:
         if rng.random()<self.shrinkage:
             return self.prior.sample_counts(rng)
         return self.counts[rng.choices(range(len(self.counts)),weights=self.weights,k=1)[0]]
+    def sample_hands(self,rng):
+        c=self.context
+        chosen=self.sample_counts(rng)
+        left,right=list(c.left_ids),list(c.right_ids)
+        for i in range(15):
+            ids=[card for card in c.free_ids if card_rank(card)==i]
+            rng.shuffle(ids)
+            k=chosen[i]-c.fixed_left[i]
+            left.extend(ids[:k])
+            right.extend(ids[k:])
+        return {c.seats[0]:sorted(left),c.seats[1]:sorted(right)}
+
     def nll(self,label):
         if self.mode!="exact":
             return None  # never treat missing particles as a zero-probability event
