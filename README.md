@@ -8,6 +8,7 @@ Learning, planning and multi-agent decision-making under imperfect information.
 - [Frozen baseline](docs/research/BASELINE.md)
 - [Data and hand contracts](docs/research/CONTRACTS.md)
 - [Experimental protocol](docs/research/EXPERIMENT_PROTOCOL.md)
+- [S01 hand benchmark, diagnostics and V3-hand experiments](docs/research/S01_HAND_RESEARCH.md)
 
 ```bash
 pip install -e '.[dev,rl,train]'

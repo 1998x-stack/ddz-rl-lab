@@ -45,7 +45,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--history-capacity", type=int, default=6)
     parser.add_argument("--history-probability", type=float, default=.35)
     parser.add_argument("--redeal-penalty", type=float, default=1.0)
-    parser.add_argument("--model-schema", choices=["ddz-candidate-mlp-v1", "ddz-candidate-mlp-v2"],
+    parser.add_argument("--model-schema", choices=["ddz-candidate-mlp-v1", "ddz-candidate-mlp-v2", "ddz-candidate-mlp-v3-hand"],
                         default="ddz-candidate-mlp-v1")
     parser.add_argument("--history-keep-top", type=int, default=0)
     parser.add_argument("--early-stop-patience-evals", type=int, default=0)
