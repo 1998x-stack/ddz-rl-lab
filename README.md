@@ -16,6 +16,7 @@ Learning, planning and multi-agent decision-making under imperfect information.
 - [DBI frozen policy population and opponent modeling](docs/research/DBI_OPPONENTS.md)
 - [DBI adaptive belief and endgame search](docs/research/DBI_ADAPTIVE_SEARCH.md)
 - [SI endgame benchmark and search scaling](docs/research/SI_ENDGAME_SCALING.md)
+- [SI proof-first adaptive search](docs/research/SI_PROOF_ADAPTIVE.md)
 
 ```bash
 pip install -e '.[dev,rl,train]'

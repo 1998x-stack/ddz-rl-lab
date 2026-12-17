@@ -19,7 +19,7 @@ from dbi_population import frozen_population,collect,KNOWN
 
 MODES=("baseline","uniform","behavior","adaptive")
 
-def evaluate(base,opponent,weights,run_id,deals,budget,mode,*,opponent_name,offset=0,continuation=None):
+def evaluate(base,opponent,weights,run_id,deals,budget,mode,*,opponent_name,offset=0,continuation=None,decision=None):
     start=SeedManifest(run_id).start("development",offset=offset,count=deals)
     outcomes=[]
     counts=Counter()
@@ -47,13 +47,14 @@ def evaluate(base,opponent,weights,run_id,deals,budget,mode,*,opponent_name,offs
                         counts["our_decisions"]+=1
                         search_seed=search_rng.getrandbits(48)
                         if mode!="baseline":
-                            chosen,m=decide(env.engine,idx,weights=weights,mode=mode,seed=search_seed,budget=budget,continuation=continuation)
+                            chosen,m=(decide(env.engine,idx,weights=weights,mode=mode,seed=search_seed,budget=budget,continuation=continuation)
+                                      if decision is None else decision(env.engine,idx,search_seed))
                             counts[m["status"]]+=1
                             counts["rollouts"]+=m["rollouts"]
                             if m["belief"]:
                                 effective[m["belief"]["effective"]]+=1
                                 counts["belief_fallbacks"]+=int(m["belief"]["fallback"])
-                            if m["status"]=="searched":
+                            if m["samples"] or m["status"]=="certified":
                                 latency.append(m["elapsed_s"])
                             counts["changed"]+=int(chosen!=idx)
                             idx=chosen
