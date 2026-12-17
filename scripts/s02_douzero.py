@@ -9,7 +9,7 @@ from ddz_core.state import Phase,Team
 from ddz_env.environment import DDZEnv
 from ddz_data.seeds import SeedManifest
 from ddz_eval.league import load_frozen
-from ddz_eval.douzero_adapter import choose,infoset,UPSTREAM_COMMIT,RuleParityError
+from ddz_external.douzero_adapter import choose,infoset,UPSTREAM_COMMIT,RuleParityError
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

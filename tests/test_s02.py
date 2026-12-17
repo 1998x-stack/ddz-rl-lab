@@ -10,7 +10,7 @@ from ddz_hand.fast_partition import PackedPartition,pack,fits
 from ddz_hand.planning import top_plans
 from ddz_hand.solver_benchmark import benchmark
 from ddz_quality.counterfactual import sample_world,compare
-from ddz_eval.douzero_adapter import action_map,parity,RuleParityError,cards
+from ddz_external.douzero_adapter import action_map,parity,RuleParityError,cards
 
 def test_packed_fits():
     rng=random.Random(82026)
