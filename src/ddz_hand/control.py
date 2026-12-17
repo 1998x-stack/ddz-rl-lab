@@ -99,3 +99,36 @@ def rank_plans(obs,*,k=5,max_states=20000):
         controls=sum(guaranteed_control(a,pool,cap) for a in plan.groups)
         ranked.append(ControlPlan(plan.groups,plan.turns,controls,plan.turns-controls,plan.bombs))
     return tuple(sorted(ranked,key=lambda p:(p.turns,-p.guaranteed_groups,-p.bomb_groups)))
+
+
+def certified_finish_sequence(groups,legal_actions,pool,capacity):
+    """Sufficient finish witness for a complete, valid disjoint partition.
+
+    All groups except the final one must be unbeatable. First action must
+    be currently legal; later turns are free leads after two forced passes.
+    Assumes ordinary terminal win upon empty hand. None means unknown.
+    """
+    groups=tuple(groups)
+    legal=set(legal_actions)
+    if not groups:
+        return None
+    if len(groups)==1:
+        return groups if groups[0] in legal else None
+    certified=[a for a in groups if guaranteed_control(a,pool,capacity)]
+    uncertified=[a for a in groups if not guaranteed_control(a,pool,capacity)]
+    if len(uncertified)>1:
+        return None
+    first=next((a for a in certified if a in legal),None)
+    if first is None:
+        return None
+    certified.remove(first)
+    return (first,)+tuple(certified)+tuple(uncertified)
+
+def finish_witness(obs,*,k=5,max_states=20000):
+    """Try the structural top-k plans; never a proof of no winning sequence."""
+    pool,cap=unseen_context(obs)
+    for plan in rank_plans(obs,k=k,max_states=max_states):
+        seq=certified_finish_sequence(plan.groups,obs.legal_actions,pool,cap)
+        if seq is not None:
+            return seq
+    return None

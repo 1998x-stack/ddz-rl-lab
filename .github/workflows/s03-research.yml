@@ -26,3 +26,21 @@ jobs:
             runs/s03-pilot/summary.json
             runs/s03-pilot/seed*/report.json
           if-no-files-found: warn
+  feature-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[rl]'
+      - run: |
+          mkdir -p runs
+          python scripts/s03_feature_profile.py --games 10 --output runs/s03-feature-profile.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s03-feature-profile
+          path: runs/s03-feature-profile.json
+          if-no-files-found: warn

@@ -61,3 +61,18 @@ def test_control_plan_and_context():
             assert all(p.guaranteed_groups+p.uncertified_groups==p.turns for p in plans)
             break
         env.step(reasonable_action_index(obs,rng))
+
+
+def test_certified_finish_sequence():
+    from ddz_hand.control import certified_finish_sequence
+    def group(*ranks):
+        h=counts_from_ranks(*ranks)
+        return next(a for a in generate_plays(h) if a.counts==h)
+    high=group("BJ")
+    low=group("3")
+    other_low=group("4")
+    pool=counts_from_ranks("A","2")
+    assert certified_finish_sequence((low,high),(low,high),pool,2)==(high,low)
+    assert certified_finish_sequence((low,high),(low,),pool,2) is None
+    assert certified_finish_sequence((low,other_low,high),(high,),pool,2) is None
+    assert certified_finish_sequence((low,),(low,),pool,2)==(low,)
