@@ -10,6 +10,7 @@ Learning, planning and multi-agent decision-making under imperfect information.
 - [Experimental protocol](docs/research/EXPERIMENT_PROTOCOL.md)
 - [S01 hand benchmark, diagnostics and V3-hand experiments](docs/research/S01_HAND_RESEARCH.md)
 - [S02 deep hand intelligence and competitive learning](docs/research/S02_DEEP_HAND.md)
+- [S03 exact and control-aware hand representation](docs/research/S03_STRATEGIC_HAND.md)
 
 ```bash
 pip install -e '.[dev,rl,train]'

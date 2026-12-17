@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import torch
 from torch import nn
 from ddz_env.encoding import (action_size, observation_size, action_size_v2, observation_size_v2,
-                              action_size_v3, observation_size_v3)
+                              action_size_v3, observation_size_v3, action_size_v4, observation_size_v4,
+                              action_size_v5, observation_size_v5)
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,8 @@ class NetworkSpec:
             "ddz-candidate-mlp-v1": (observation_size(), action_size()),
             "ddz-candidate-mlp-v2": (observation_size_v2(), action_size_v2()),
             "ddz-candidate-mlp-v3-hand": (observation_size_v3(), action_size_v3()),
+            "ddz-candidate-mlp-v4-exact": (observation_size_v4(), action_size_v4()),
+            "ddz-candidate-mlp-v5-control": (observation_size_v5(), action_size_v5()),
         }
         if (self.hidden <= 0 or self.schema not in expected or
                 (self.state_dim, self.action_dim) != expected[self.schema]):
@@ -32,6 +35,14 @@ class NetworkSpec:
     @classmethod
     def v3(cls, hidden: int = 128) -> "NetworkSpec":
         return cls(observation_size_v3(), action_size_v3(), hidden, "ddz-candidate-mlp-v3-hand")
+
+    @classmethod
+    def v4(cls, hidden: int = 128) -> "NetworkSpec":
+        return cls(observation_size_v4(), action_size_v4(), hidden, "ddz-candidate-mlp-v4-exact")
+
+    @classmethod
+    def v5(cls, hidden: int = 128) -> "NetworkSpec":
+        return cls(observation_size_v5(), action_size_v5(), hidden, "ddz-candidate-mlp-v5-control")
 
     @classmethod
     def from_dict(cls, value: dict) -> "NetworkSpec":
