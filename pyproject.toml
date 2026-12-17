@@ -30,6 +30,7 @@ ddz-crossplay = "ddz_eval.crossplay_cli:main"
 ddz-jobs = "ddz_experiments.jobs_cli:main"
 ddz-crossplay-matrix = "ddz_eval.matrix_cli:main"
 ddz-quality = "ddz_quality.cli:main"
+ddz-hand = "ddz_hand.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

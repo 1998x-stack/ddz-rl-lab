@@ -12,6 +12,7 @@ from ddz_models.network import NetworkSpec
 from ddz_models.policy import RoleBundle
 from .checkpoints import load_checkpoint
 from .trainer import DMCTrainer, TrainConfig
+from ddz_data.seeds import SCHEME, LEGACY, SeedManifest
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -23,6 +24,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--eval-every", type=int, default=40)
     parser.add_argument('--eval-opponent', choices=['random', 'reasonable'], default='random')
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--seed-scheme", choices=[SCHEME, LEGACY], default=SCHEME)
+    parser.add_argument("--seed-split", choices=["development", "holdout"],
+                        help="evaluate/tournament: resolve --seed as a scientific run ID")
     parser.add_argument("--hidden", type=int, default=128)
     parser.add_argument("--lr", type=float, default=0.0003)
     parser.add_argument("--epsilon", type=float, default=0.15)
@@ -56,10 +60,12 @@ def main() -> None:
     args = _parser().parse_args()
     configure_logging(args.log_dir, "INFO")
     if args.command == "train":
+        if args.seed_split is not None:
+            raise SystemExit("--seed-split is evaluation-only")
         config = TrainConfig(episodes=args.episodes, batch_episodes=args.batch_episodes,
                              eval_games=args.eval_games, eval_every=args.eval_every,
                              eval_opponent=args.eval_opponent,
-                             seed=args.seed, hidden=args.hidden, lr=args.lr,
+                             seed=args.seed, seed_scheme=args.seed_scheme, hidden=args.hidden, lr=args.lr,
                              epsilon=args.epsilon, bid_epsilon=args.bid_epsilon,
                              max_steps=args.max_steps,
                              device=args.device, output=args.output,
@@ -88,15 +94,17 @@ def main() -> None:
         meta = json.loads(args.checkpoint.with_suffix(args.checkpoint.suffix + ".json").read_text())
         bundle = RoleBundle(NetworkSpec.from_dict(meta["spec"]), args.device)
         load_checkpoint(args.checkpoint, bundle)
+        evaluation_seed = (SeedManifest(args.seed, args.seed_scheme).start(args.seed_split, count=args.eval_games)
+                           if args.seed_split else args.seed)
         if args.command == "evaluate":
-            result = evaluate_bundle(bundle, seed=args.seed, games=args.eval_games,
+            result = evaluate_bundle(bundle, seed=evaluation_seed, games=args.eval_games,
                                      max_steps=args.max_steps,
                                      play_opponent=args.eval_opponent)
         else:
             frozen = [(str(path), load_frozen(path, args.device))
                       for path in args.opponent_checkpoint]
             result = run_tournament(bundle, frozen, games=args.eval_games,
-                                    seed=args.seed, max_steps=args.max_steps)
+                                    seed=evaluation_seed, max_steps=args.max_steps)
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

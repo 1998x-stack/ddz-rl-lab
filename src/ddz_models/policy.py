@@ -24,6 +24,8 @@ class Decision:
     explored: bool
     observation_features: tuple[float, ...] | None = None
     action_features: tuple[float, ...] | None = None
+    selection_mode: str = 'unknown'
+    behavior_probability: float | None = None
 
 
 class RoleBundle:
@@ -58,19 +60,25 @@ class RoleBundle:
         if not bool(torch.isfinite(scores).all()):
             raise FloatingPointError("nonfinite action scores")
         exploratory = rng.random() < epsilon
+        mode = 'greedy'
+        probability = None
         if self.spec.schema == "ddz-candidate-mlp-v2" and obs.phase == Phase.PLAY:
             actions = obs.legal_actions
             finish = [i for i, action in enumerate(actions)
                       if action.kind == ActionKind.PLAY and action.counts == obs.own_counts]
             if finish:
                 idx = max(finish, key=lambda i: float(scores[i]))
+                mode, probability = 'forced_finish', 1.0
             elif (obs.landlord is not None and obs.seat != obs.landlord and
                   obs.last_play_seat is not None and obs.last_play_seat != obs.landlord and
                   obs.remaining_counts[obs.landlord] > 2 and
                   any(a.kind == ActionKind.PASS for a in actions)):
                 idx = next(i for i, a in enumerate(actions) if a.kind == ActionKind.PASS)
+                mode, probability = 'forced_teammate_pass', 1.0
             elif exploratory:
                 idx = reasonable_action_index(obs, rng)
+                mode = 'heuristic_exploration'
+                # Stochastic heuristic mixture has no analytic propensity here.
             else:
                 adjusted = [float(score) + .15 * reasonable_action_score(obs, action)
                             for score, action in zip(scores, actions)]
@@ -82,11 +90,20 @@ class RoleBundle:
                             if action.kind == ActionKind.PLAY]
                 eligible = playable if urgent and playable else range(len(actions))
                 idx = max(eligible, key=adjusted.__getitem__)
+                mode = 'hybrid_greedy'
+                probability = 1.0 if epsilon == 0 else None
         else:
-            idx = rng.randrange(len(obs.legal_actions)) if exploratory else int(scores.argmax().item())
-        return Decision(idx, role, float(scores[idx].item()), exploratory,
+            greedy = int(scores.argmax().item())
+            idx = rng.randrange(len(obs.legal_actions)) if exploratory else greedy
+            mode = 'uniform_exploration' if exploratory else 'greedy'
+            probability = epsilon / len(obs.legal_actions) + (1 - epsilon if idx == greedy else 0)
+        if len(obs.legal_actions) == 1:
+            probability = 1.0
+        return Decision(idx, role, float(scores[idx].item()),
+                        mode in ('uniform_exploration', 'heuristic_exploration'),
                         observation_features if capture_features else None,
-                        action_features[idx] if capture_features else None)
+                        action_features[idx] if capture_features else None,
+                        mode, probability)
 
     def state_dict(self) -> dict:
         return {role: net.state_dict() for role, net in self.models.items()}
