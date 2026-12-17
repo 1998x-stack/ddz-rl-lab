@@ -22,5 +22,9 @@ For CPU pilot use --device cpu --budgets 8 32 --deals 10 --hidden 16. Compare tr
 
 S02 Research Pilot runs the 2,000-case matched solver benchmark (2,000-state cap), a 3-run-ID CPU pilot at 8/32 training episodes, and a 20-game weight-free DouZero rule parity survey against the pinned upstream checkout. Reports are uploaded as workflow artifacts. The survey reports mismatches rather than excluding them; a strict competitive run still refuses any mismatch.
 
+## Pilot model audits
+
+The research workflow now also audits 5 play-only self-play games for each of two actual 32-episode pilot checkpoints on a separate development seed namespace, including up to five paired counterfactual cases per model. Historical production weights remain external. Fixed bidding is explicitly used to isolate play. Only aggregate summaries are published as CI artifacts.
+
 ## Scope
 Packed solver and top-k remain offline research modules; V3 feature schema and model behavior intentionally unchanged. No large training or competitive claims based on implementation alone. A future stage should introduce action-conditioned belief models, efficient exact solving in actor paths, control-aware plan valuation and independent confirmation.

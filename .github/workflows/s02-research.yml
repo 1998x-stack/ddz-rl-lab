@@ -39,6 +39,10 @@ jobs:
       - name: Three independent seeds and two small budgets
         run: |
           OMP_NUM_THREADS=1 python scripts/s02_learning_curve.py --output runs/s02-pilot --run-ids 82026 82027 82028 --budgets 8 32 --deals 10 --hidden 16
+      - name: Audit two actual pilot checkpoints
+        run: |
+          OMP_NUM_THREADS=1 python scripts/s02_model_audit.py --checkpoint runs/s02-pilot/n32-seed82026/v2/best.weights.pt --output runs/s02-audit-v2 --games 5 --max-cases 5 --samples 32
+          OMP_NUM_THREADS=1 python scripts/s02_model_audit.py --checkpoint runs/s02-pilot/n32-seed82026/hand/best.weights.pt --output runs/s02-audit-hand --games 5 --max-cases 5 --samples 32
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -46,6 +50,7 @@ jobs:
           path: |
             runs/s02-pilot/summary.json
             runs/s02-pilot/n*/report.json
+            runs/s02-audit-*/summary.json
           if-no-files-found: warn
   parity-survey:
     runs-on: ubuntu-latest

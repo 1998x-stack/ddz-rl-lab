@@ -3,7 +3,7 @@ import argparse
 import json
 from collections import defaultdict
 from time import perf_counter
-from ddz_core.rules import generate_plays
+from ddz_core.rules import generate_plays, _all_plays
 from .benchmark import generate_cases
 from .partition import HandAnalyzer, PartitionBudgetExceeded
 from .fast_partition import PackedPartition
@@ -14,8 +14,9 @@ def benchmark(count=2000,seed=62026,max_states=2000):
         h=case["hand"]
         row={}
         # Alternate order to reduce systematic warm-cache bias.
-        order=("legacy","packed") if int(case["case_id"].split("-")[-1])%2==0 else ("packed","legacy")
+        order=("legacy","packed") if (int(case["case_id"].split("-")[-1])//20)%2==0 else ("packed","legacy")
         for name in order:
+            _all_plays.cache_clear()  # isolate each solver from the other's cache
             start=perf_counter()
             try:
                 if name=="legacy":
@@ -45,7 +46,7 @@ def benchmark(count=2000,seed=62026,max_states=2000):
                 "paired_total_ms":sum(r[name]["ms"] for r in paired)}
     return {"schema":"ddz-s02-solver-benchmark-v1","seed":seed,"cases":count,
             "max_states":max_states,"by_size":summary,
-            "note":"Cold solver instances; shared core generator cache, alternating order; timing includes validation."}
+            "note":"Cold solver and core rule caches before each case/solver; order balanced within hand size; timing includes validation."}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
