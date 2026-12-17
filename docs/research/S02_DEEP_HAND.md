@@ -18,5 +18,9 @@ OMP_NUM_THREADS=1 python scripts/s02_learning_curve.py --output runs/s02-curve -
 
 For CPU pilot use --device cpu --budgets 8 32 --deals 10 --hidden 16. Compare training times as well as games. For external evaluation install the reviewed DouZero checkout in an isolated environment and run scripts/s02_douzero.py --help. Report all parity failures; do not promote models on development data.
 
+## Research CI
+
+S02 Research Pilot runs the 2,000-case matched solver benchmark (2,000-state cap), a 3-run-ID CPU pilot at 8/32 training episodes, and a 20-game weight-free DouZero rule parity survey against the pinned upstream checkout. Reports are uploaded as workflow artifacts. The survey reports mismatches rather than excluding them; a strict competitive run still refuses any mismatch.
+
 ## Scope
 Packed solver and top-k remain offline research modules; V3 feature schema and model behavior intentionally unchanged. No large training or competitive claims based on implementation alone. A future stage should introduce action-conditioned belief models, efficient exact solving in actor paths, control-aware plan valuation and independent confirmation.
