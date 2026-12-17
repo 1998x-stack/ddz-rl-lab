@@ -14,6 +14,7 @@ Learning, planning and multi-agent decision-making under imperfect information.
 - [S03 belief intelligence](docs/research/S03_BELIEF.md)
 - [Deep belief: behavior likelihood](docs/research/S03_DEEP_BELIEF.md)
 - [DBI frozen policy population and opponent modeling](docs/research/DBI_OPPONENTS.md)
+- [DBI adaptive belief and endgame search](docs/research/DBI_ADAPTIVE_SEARCH.md)
 
 ```bash
 pip install -e '.[dev,rl,train]'
