@@ -9,7 +9,7 @@ creates stratified synthetic hands of 1..20 cards and six golden cases, exact co
 ## 07 Diagnosis
 `python scripts/batch_arena_audit.py --games 100 --output runs/s01-selfplay`
 then `ddz-hand-audit --replay-dir runs/s01-selfplay/replays --output runs/s01-audit.json`.
-Requires trusted active registered weights, or use existing completed replays. Replay verification precedes labels; actual legal alternatives only. Report per-role coverage, chosen structural loss, avoidable loss relative to legal alternatives, affected games and existing tactical flags. These are NOT counterfactual win probabilities. Truncated/incomplete and duplicate-seed replays are rejected; reports are private. No expert labels generated.
+Requires trusted active registered weights, or use existing completed replays. Replay verification precedes labels; actual legal alternatives only. Report per-role coverage, chosen structural loss, avoidable loss relative to legal alternatives, affected games and existing tactical flags. These are NOT counterfactual win probabilities. Truncated/incomplete, duplicate-seed and mixed model/rule/bidding cohorts are rejected; reports are private. One state budget is shared by every candidate comparison; incomplete comparisons are excluded from exact counts. No expert labels generated.
 
 ## 08 V3-hand
 `ddz-train train --model-schema ddz-candidate-mlp-v3-hand --eval-opponent reasonable --episodes 100 --output runs/hand-v3`.

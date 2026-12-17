@@ -36,9 +36,10 @@ def audit_hand_replay(record, *, game_id="unknown", max_states=20000, example_li
             if action.kind == ActionKind.PLAY:
                 c["play_actions"] += 1
                 try:
-                    chosen = analyzer.action_impact(obs.own_counts, action)
-                    # Compare ONLY currently legal alternatives; no illegal free lead.
-                    alternatives = [(a, analyzer.action_impact(obs.own_counts,a)) for a in plays]
+                    # A single shared state budget for ALL currently legal plays.
+                    impacts = analyzer.compare_actions(obs.own_counts, plays)
+                    alternatives = list(zip(plays, impacts))
+                    chosen = impacts[plays.index(action)]
                     best, impact = min(alternatives,key=lambda pair: pair[1].extra_turns)
                 except PartitionBudgetExceeded:
                     c["budget_exceeded"] += 1
@@ -62,6 +63,7 @@ def audit_hand_replay(record, *, game_id="unknown", max_states=20000, example_li
         raise ValueError("reconstruction mismatch")
     tactical = audit_replay(record,game_id=game_id,example_limit=example_limit)
     return {"game_id":game_id,"winner":verified.state.winner.value,
+            "model_ids":record.get("model_ids"),"model_sha256":record.get("model_sha256"),
             "rules":asdict(verified.rules),"roles":{k:dict(v) for k,v in roles.items()},
             "structural_examples":examples,"tactical":tactical}
 
@@ -77,6 +79,7 @@ def audit_directory(directory, *, max_states=20000, example_limit=30):
     affected=Counter()
     tactical=Counter()
     seen=set()
+    cohort=None
     for p in paths:
         if p.is_symlink() or p.stat().st_size>MAX_REPLAY_BYTES:
             raise ValueError(f"unsafe replay {p.name}")
@@ -85,6 +88,11 @@ def audit_directory(directory, *, max_states=20000, example_limit=30):
         if key in seen:
             raise ValueError("duplicate initial seed/rules in audit cohort")
         seen.add(key)
+        identity = (key[1], json.dumps(record.get("model_ids")), json.dumps(record.get("model_sha256")), record.get("random_bidding"))
+        if cohort is None:
+            cohort = identity
+        elif cohort != identity:
+            raise ValueError("mixed rules/model/bidding cohort; audit separately")
         r=audit_hand_replay(record,game_id=p.stem,max_states=max_states,example_limit=example_limit)
         rows.append(r)
         for role, counts in r["roles"].items():
@@ -95,6 +103,7 @@ def audit_directory(directory, *, max_states=20000, example_limit=30):
     return {"schema":"ddz-hand-audit-v1","completed_games":len(rows),
             "roles":{k:dict(v) for k,v in aggregate.items()},"affected_games_by_role":dict(affected),
             "tactical_flags":dict(tactical),"games":rows,
+            "max_states_per_comparison":max_states,
             "note":"Structural findings are not strategic errors; exact coverage denominator excludes budget failures."}
 
 def main():

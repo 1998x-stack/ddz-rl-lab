@@ -5,17 +5,23 @@ larger hands. No cache-dependent budget fallbacks and no hidden information.
 Only an exact-before/exact-after pair can label a structural loss.
 """
 from functools import lru_cache
+from threading import local
 from ddz_core.rules import generate_plays
 from ddz_core.actions import ActionKind
 from .partition import HandAnalyzer
 
 EXACT_LIMIT = 10
-_analyzer = HandAnalyzer(max_states=100_000, cache_size=16_384)
+_local = local()
+
+def _analyzer():
+    if not hasattr(_local, 'analyzer'):
+        _local.analyzer = HandAnalyzer(max_states=100_000, cache_size=16_384)
+    return _local.analyzer
 
 @lru_cache(maxsize=16_384)
 def hand_summary(hand):
     if sum(hand) <= EXACT_LIMIT:
-        return _analyzer.min_turns(hand), True
+        return _analyzer().min_turns(hand), True
     count = 0
     rest = hand
     while any(rest):

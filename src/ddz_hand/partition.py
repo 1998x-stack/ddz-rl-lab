@@ -88,6 +88,21 @@ class HandAnalyzer:
         after = len(self._solve(self._subtract(hand, action)))
         return ActionImpact(before, after, 1 + after - before)
 
+    def compare_actions(self, counts, actions) -> tuple[ActionImpact, ...]:
+        """One aggregate state budget for the entire legal-candidate comparison."""
+        hand = self._hand(counts)
+        actions = tuple(actions)
+        legal = set(generate_plays(hand, config=self.rules))
+        if not actions or any(a not in legal for a in actions):
+            raise ValueError("expected nonempty legal PLAY candidates")
+        self._visited = 0
+        before = len(self._solve(hand))
+        results = []
+        for action in actions:
+            after = len(self._solve(self._subtract(hand, action)))
+            results.append(ActionImpact(before, after, 1 + after - before))
+        return tuple(results)
+
     def cache_info(self):
         return self._solve.cache_info()
 

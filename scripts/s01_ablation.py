@@ -6,6 +6,7 @@ replications. Holdout must be explicitly requested after protocol freeze.
 import argparse
 from dataclasses import asdict
 import json
+import hashlib
 from pathlib import Path
 from time import perf_counter
 from ddz_training.trainer import TrainConfig,DMCTrainer
@@ -37,18 +38,22 @@ def main():
             eval_every=max(1,args.episodes),eval_opponent="reasonable",
             model_schema=schema,output=str(args.output/name))
         start=perf_counter()
-        DMCTrainer(cfg).train()
+        metrics = DMCTrainer(cfg).train()
         elapsed=perf_counter()-start
         model=load_frozen(Path(cfg.output)/"best.weights.pt")
         r=compare_bundles(model,opponent,games=args.deals,seed=seed,record_outcomes=True)
-        results[name]={"config":asdict(cfg),"train_elapsed_s":elapsed,"evaluation":r}
+        weight_path=Path(cfg.output)/"best.weights.pt"
+        metadata=json.loads(weight_path.with_suffix(".pt.json").read_text())
+        results[name]={"config":asdict(cfg),"train_elapsed_s":elapsed,"training_metrics":metrics,
+                       "checkpoint_sha256":metadata["sha256"],"evaluation":r}
     # statistics API clusters by deal and opponent; both variants share fixtures.
     rows=lambda name:[{**r,"opponent":"frozen"} for r in results[name]["evaluation"]["outcomes"]]
     paired=None
-    if all(v["evaluation"]["truncated"]==0 for v in results.values()):
+    if args.deals >= 2 and all(v["evaluation"]["truncated"]==0 for v in results.values()):
         paired=paired_interval(rows("hand"),rows("v2"),draws=2000,seed=args.run_id)
     report={"schema":"ddz-s01-ablation-v1","seed_manifest":manifest.describe(),"split":split,
         "opponent":str(args.opponent) if args.opponent else "random",
+        "opponent_sha256":hashlib.sha256(args.opponent.read_bytes()).hexdigest() if args.opponent else None,
         "results":results,"paired":paired,
         "note":"One paired training run; same episode/update budget, not identical compute or parameters. No promotion."}
     with (args.output/"report.json").open("x") as f:

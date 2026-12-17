@@ -25,3 +25,16 @@ def test_hand_model_training_and_reload(tmp_path):
     assert r["episodes_seen"]==1 and r["updates"]==1
     loaded=load_frozen(tmp_path/"run"/"best.weights.pt")
     assert loaded.spec==spec
+
+
+def test_ablation_cli_smoke(tmp_path):
+    import subprocess, sys, json
+    from pathlib import Path
+    script=Path(__file__).resolve().parents[1]/"scripts"/"s01_ablation.py"
+    out=tmp_path/"ablation"
+    subprocess.run([sys.executable,str(script),"--output",str(out),"--episodes","1","--deals","2","--hidden","8"],check=True,timeout=180)
+    report=json.loads((out/"report.json").read_text())
+    assert set(report["results"])=={"v2","hand"}
+    assert report["split"]=="development"
+    assert all(v["training_metrics"]["episodes_seen"]==1 for v in report["results"].values())
+    assert all(v["checkpoint_sha256"] for v in report["results"].values())

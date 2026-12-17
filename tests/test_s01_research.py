@@ -27,4 +27,12 @@ def test_completed_replay_audit():
     r=audit_hand_replay(env.export_replay(),max_states=20)
     assert sum(c["decisions"] for c in r["roles"].values())>0
     for c in r["roles"].values():
-        assert c["exact_compared"]+c["budget_exceeded"]==c["play_actions"]
+        assert c.get("exact_compared",0)+c.get("budget_exceeded",0)==c.get("play_actions",0)
+
+
+def test_comparison_matches_individual_impacts():
+    from ddz_hand import HandAnalyzer
+    a=HandAnalyzer()
+    h=counts_from_ranks("3","3","4","4","5","5","A","2")
+    moves=generate_plays(h)
+    assert a.compare_actions(h,moves)==tuple(a.action_impact(h,m) for m in moves)
