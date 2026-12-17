@@ -10,6 +10,9 @@ from ddz_data.seeds import SeedManifest
 from ddz_belief.endgame_benchmark import collect,restore
 from ddz_belief.search_scaling import curve
 from dbi_population import frozen_population
+from dbi_endgame import evaluate
+from ddz_belief.endgame_search import SearchBudget
+from ddz_eval.statistics import paired_interval
 
 def paired(values,seed):
     rng=random.Random(seed)
@@ -35,7 +38,7 @@ def summarize(rows,budgets,seed):
     contrasts={str(n):paired([r["arms"]["dmc"][str(n)]["reference_value"]-r["arms"]["reasonable"][str(n)]["reference_value"] for r in rows],seed) for n in budgets}
     return result,contrasts
 
-def run(output,run_id,episodes,deals,budgets,reference_samples,hidden,manifest=None):
+def run(output,run_id,episodes,deals,budgets,reference_samples,hidden,manifest=None,match_deals=8):
     if min(episodes,deals,hidden,reference_samples)<1 or deals<2 or reference_samples<=max(budgets):
         raise ValueError("reference budget must exceed selection budgets")
     output=Path(output)
@@ -71,9 +74,30 @@ def run(output,run_id,episodes,deals,budgets,reference_samples,hidden,manifest=N
         "baseline_certified_hits":sum(f.base in f.certified for f in fixtures),
         "summary":summary,"dmc_minus_reasonable":contrasts,"rows":rows,
         "note":"Fixed-state development only; uniform posterior, identical selection draws across continuations, independent V5 reference draws. Reference regret is noisy and policy-conditional, not optimal regret or actual win rate. Tags overlap; missing certificate is not proof of failure."}
+    if match_deals:
+        if match_deals<2:
+            raise ValueError("at least two match deals")
+        # Independent full-game cohort; both sides on same deals for every arm.
+        args=dict(opponent_name="v5",offset=300000)
+        base=evaluate(models["v4"],models["v5"],None,run_id,match_deals,SearchBudget(),
+                      "baseline",**args)
+        matches={"baseline":base}
+        for name,p in (("reasonable",None),("dmc",models["v4"])):
+            for n in (budgets[0],budgets[-1]):
+                matches[f"{name}-{n}"]=evaluate(models["v4"],models["v5"],None,run_id,match_deals,
+                        SearchBudget(samples=n),"uniform",continuation=p,**args)
+        pairs=[(k,"baseline") for k in matches if k!="baseline"]
+        pairs.extend((f"dmc-{n}",f"reasonable-{n}") for n in (budgets[0],budgets[-1]))
+        pairs.extend((f"{name}-{budgets[-1]}",f"{name}-{budgets[0]}") for name in ("reasonable","dmc"))
+        report["matches"]={"deals":match_deals,"arms":matches,
+            "contrasts":{f"{a}_vs_{b}":paired_interval(matches[a]["outcomes"],matches[b]["outcomes"],seed=run_id) for a,b in pairs}}
     with (output/"report.json").open("x") as f:
         json.dump(report,f,indent=2)
-    print(json.dumps({k:v for k,v in report.items() if k not in ("rows","policy_metadata","manifest")}))
+    compact={k:v for k,v in report.items() if k not in ("rows","policy_metadata","manifest","matches")}
+    if "matches" in report:
+        m=report["matches"]
+        compact["matches"]={**m,"arms":{k:{a:b for a,b in v.items() if a!="outcomes"} for k,v in m["arms"].items()}}
+    print(json.dumps(compact))
     return report
 
 def main():
@@ -86,7 +110,8 @@ def main():
     p.add_argument("--reference-samples",type=int,default=96)
     p.add_argument("--hidden",type=int,default=16)
     p.add_argument("--checkpoint-manifest")
+    p.add_argument("--match-deals",type=int,default=8,help="0 skips separate full-game ablation")
     a=p.parse_args()
-    run(a.output,a.run_id,a.policy_episodes,a.deals,a.budgets,a.reference_samples,a.hidden,a.checkpoint_manifest)
+    run(a.output,a.run_id,a.policy_episodes,a.deals,a.budgets,a.reference_samples,a.hidden,a.checkpoint_manifest,a.match_deals)
 if __name__=="__main__":
     main()

@@ -19,7 +19,7 @@ from dbi_population import frozen_population,collect,KNOWN
 
 MODES=("baseline","uniform","behavior","adaptive")
 
-def evaluate(base,opponent,weights,run_id,deals,budget,mode,*,opponent_name,offset=0):
+def evaluate(base,opponent,weights,run_id,deals,budget,mode,*,opponent_name,offset=0,continuation=None):
     start=SeedManifest(run_id).start("development",offset=offset,count=deals)
     outcomes=[]
     counts=Counter()
@@ -47,7 +47,7 @@ def evaluate(base,opponent,weights,run_id,deals,budget,mode,*,opponent_name,offs
                         counts["our_decisions"]+=1
                         search_seed=search_rng.getrandbits(48)
                         if mode!="baseline":
-                            chosen,m=decide(env.engine,idx,weights=weights,mode=mode,seed=search_seed,budget=budget)
+                            chosen,m=decide(env.engine,idx,weights=weights,mode=mode,seed=search_seed,budget=budget,continuation=continuation)
                             counts[m["status"]]+=1
                             counts["rollouts"]+=m["rollouts"]
                             if m["belief"]:

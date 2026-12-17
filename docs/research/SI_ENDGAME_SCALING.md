@@ -12,4 +12,8 @@ Uniform constrained posterior only (DBI found no additional reliable behavioral-
 OMP_NUM_THREADS=1 python scripts/si_search_scaling.py --output runs/si --run-id 33626 --deals 18 --budgets 8 16 32 64 --reference-samples 96
 ```
 
-Next: full-game scaling/continuation ablation, stronger checkpoints, independent reference policies, larger stratified fixtures and independent holdout before promotion. Distinguish sampled root search from genuine information-set tree search.
+Next: larger full-game scaling/continuation ablation, stronger checkpoints, independent reference policies, larger stratified fixtures and independent holdout before promotion. Distinguish sampled root search from genuine information-set tree search.
+
+## Independent whole-game pilot
+
+An additional eight development deals per replicate (offset 300000, distinct from fixed-state offset 200000), both roles vs V5, compare original V4, Reasonable continuation at smallest/largest budget and V4 continuation at smallest/largest budget. Uniform search only; base and opponent weights fixed across arms, fixed auction. All matches must finish; paired deal-cluster intervals. This is exploratory actual win rate, not the fixed-state reference score. Set --match-deals 0 to skip. No holdout.
