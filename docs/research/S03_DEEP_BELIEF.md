@@ -21,3 +21,7 @@ Learn likelihoods from diverse frozen RL policy populations, reconstruct full hi
 ## Optional offline sampler
 
 Behavior posterior now exposes joint rank counts and physical hand samples. The existing offline sampler bridge accepts it with the same public-context check. No default changes. Stage-specific Brier/MAE are reported for early (more than 24 hidden cards), mid (11–24) and late (up to 10). This is a pilot; no policy-value evaluation yet. Completed-game filtering can induce selection bias. Reconstruction currently assumes the default rules unless an explicit RuleConfig is passed to History.
+
+## Measured evidence
+
+See [S03_DEEP_BELIEF_EVIDENCE.md](S03_DEEP_BELIEF_EVIDENCE.md) for actual controlled-pilot scores and limitations. Uniform remains the default.
