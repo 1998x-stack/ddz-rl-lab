@@ -18,3 +18,7 @@ OMP_NUM_THREADS=1 python scripts/s03_belief_train.py --output runs/belief --trai
 ```
 
 The optional learner supports CPU/CUDA, checkpoints load with weights_only. No changes to current model schema or reward; `ddz_belief.sampler.prepare_sampler` and optional `belief_predictor` in `ddz_quality.counterfactual.compare` now support a verified offline belief-conditioned rollout; existing uniform default unchanged. Learned sampling changes the assumed posterior, not an objective oracle. S03.04 still needs independent preference validation, provenance and learning experiments. Full history must be available; existing actor's truncated 16-event observations are insufficient for this contract.
+
+## Initial measured evidence
+
+See [S03_BELIEF_EVIDENCE.md](S03_BELIEF_EVIDENCE.md). The history model did not consistently improve joint NLL; retain the uniform prior as the default and do not promote.
