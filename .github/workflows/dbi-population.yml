@@ -1,0 +1,36 @@
+name: DBI Frozen Population Pilot
+on:
+  push:
+    branches: [research/dbi-opponents]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  population-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run-id: [33226, 33236]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e '.[rl,dev]'
+      - run: python -m pytest tests/test_dbi_population.py -q
+      - run: OMP_NUM_THREADS=1 python scripts/dbi_population.py --output runs/dbi-${{ matrix.run-id }} --run-id ${{ matrix.run-id }} --policy-episodes 32 --train-games 90 --dev-games 18 --epochs 6 --particles 64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dbi-population-${{ matrix.run-id }}
+          path: |
+            runs/dbi-*/report.json
+            runs/dbi-*/direct.pt
+            runs/dbi-*/behavior-train.jsonl.gz
+            runs/dbi-*/policies/*/best.weights.pt
+            runs/dbi-*/policies/*/best.weights.pt.json
+          if-no-files-found: warn
