@@ -1,0 +1,27 @@
+name: S03 Deep Belief Pilot
+on:
+  push:
+    branches: [research/s03-deep-belief]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  behavior-likelihood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[rl,dev]'
+      - run: python -m pytest tests/test_s03_deep_belief.py -q
+      - run: |
+          OMP_NUM_THREADS=1 python scripts/s03_deep_belief.py --output runs/deep-belief-33126 --run-id 33126 --train-games 100 --dev-games 12 --particles 96
+          OMP_NUM_THREADS=1 python scripts/s03_deep_belief.py --output runs/deep-belief-33127 --run-id 33127 --train-games 100 --dev-games 12 --particles 96
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-belief-pilot
+          path: runs/deep-belief-*/report.json
+          if-no-files-found: warn

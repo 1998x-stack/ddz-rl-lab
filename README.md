@@ -12,6 +12,7 @@ Learning, planning and multi-agent decision-making under imperfect information.
 - [S02 deep hand intelligence and competitive learning](docs/research/S02_DEEP_HAND.md)
 - [S03 exact and control-aware hand representation](docs/research/S03_STRATEGIC_HAND.md)
 - [S03 belief intelligence](docs/research/S03_BELIEF.md)
+- [Deep belief: behavior likelihood](docs/research/S03_DEEP_BELIEF.md)
 
 ```bash
 pip install -e '.[dev,rl,train]'
