@@ -1,6 +1,7 @@
 """Train/freeze real DMC policies, collect mixed-policy trajectories, compare beliefs."""
 import argparse
 from collections import defaultdict,Counter
+from itertools import product
 from dataclasses import asdict
 import hashlib
 import json
@@ -59,6 +60,16 @@ def frozen_population(output,run_id,episodes,hidden,manifest=None):
         raise ValueError("duplicate checkpoints")
     return models,metadata
 
+def assignments(names,games,seed):
+    """Random order within complete factorial blocks; permits same-style seats."""
+    rng=random.Random(seed)
+    block=list(product(names,repeat=3))
+    result=[]
+    while len(result)<games:
+        rng.shuffle(block)
+        result.extend(block)
+    return result[:games]
+
 def collect(models,names,run_id,split,games,offset=0,training=False):
     start=SeedManifest(run_id).start(split,offset=offset,count=games)
     actions=defaultdict(list)
@@ -66,11 +77,12 @@ def collect(models,names,run_id,split,games,offset=0,training=False):
     eval_rows=[]
     completed=0
     seat_counts=Counter()
+    schedule=assignments(names,games,start^0xDBAC)
     for i in range(games):
         env=DDZEnv(start+i)
         rng=random.Random((start+i)^0xDB1203)
-        # Balanced cyclic assignments, fixed per seat for whole game.
-        assignment=tuple(names[(i+s)%len(names)] for s in range(3))
+        # Randomized factorial blocks avoid artificial mutual exclusion of styles.
+        assignment=schedule[i]
         local_actions=[]
         local_labels=[]
         local_eval=[]
@@ -176,6 +188,7 @@ def evaluate(rows,actions,pooled,pop,direct,seed,particles,seen):
         return result
     style=[s for r in out for s in r["style"]]
     return {"observations":len(out),"summary":summarize(out),"pooled_action_nll_by_actual_policy":nll,
+            "style_uniform_nll":float(np.log(len(pop.names))) if style else None,
             "style_accuracy":mean(s["correct"] for s in style) if style else None,
             "style_nll":mean(s["nll"] for s in style) if style else None,
             "style_labels":len(style),
@@ -225,7 +238,7 @@ def run(output,run_id,episodes,train_games,dev_games,epochs,particles,hidden,man
     report["note"]="Development pilot: real trained frozen DMC policies with 10% uniform wrapper; one checkpoint per schema per replicate. V5 excluded from behavior training. Latent styles approximate, not exact opponent policies. No competitive claim."
     with (output/"report.json").open("x") as f:
         json.dump(report,f,indent=2)
-    print(json.dumps({"schema":report["schema"],"training":tm,"policy_episodes":episodes,
+    print(json.dumps({"schema":report["schema"],"run_id":run_id,"training":tm,"policy_episodes":episodes,
                       "policy_training":{n:{"sha256":v["sha256"],"episodes_seen":v.get("metrics",{}).get("episodes_seen")} for n,v in metadata.items()},
                       **{k:{a:b for a,b in report[k].items() if a!="rows"} for k in ("seen","unseen")},
                       "elapsed_s":report["elapsed_s"]}))

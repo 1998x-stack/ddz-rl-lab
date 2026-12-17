@@ -33,3 +33,17 @@ def test_zero_likelihood_recovers_prior():
     assert np.allclose(pop.style_marginals(h,p)[1],[.5,.5])
     with pytest.raises(ValueError):
         Population(("a","a"),np.zeros((2,DIM)))
+
+
+def test_style_responsibilities_marginalize_hands():
+    a=Action.simple(ActionKind.CALL)
+    b=Action.simple(ActionKind.DECLINE_CALL)
+    d=Decision((0,)*15,Phase.CALL,1,None,(17,17,17),None,None,(a,b))
+    c=Context((1,2),(2,1)+(0,)*13,(0,)*15,(0,)*15,(2,1)+(0,)*13,1,(),(),())
+    w=np.zeros((2,DIM))
+    w[:,0]=[np.log(9),-np.log(9)]
+    pop=Population(("a","b"),w)
+    h=SimpleNamespace(c=c,decisions=lambda x: iter([(d,a),(d,a)]))
+    p=infer_population(h,pop,random.Random(2),shrinkage=0.)
+    assert np.allclose(pop.style_marginals(h,p)[1],[81/82,1/82])
+    assert np.allclose(p.marginals(),Belief(c).marginals())
