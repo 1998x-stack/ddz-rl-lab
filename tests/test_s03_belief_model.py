@@ -15,7 +15,7 @@ def test_torch_joint_matches_numpy_and_gradients(tmp_path):
     f=torch.tensor([r.context.free for r in rows])
     m=torch.tensor([r.context.target for r in rows])
     y=torch.tensor([[n-b for n,b in zip(r.label,r.context.fixed_left)] for r in rows])
-    l=model(x)
+    l=model(x)+torch.linspace(-1.,1.,15)
     loss=conditional_nll(l,f,m,y)
     expected=[Belief(r.context,v.tolist()).nll(r.label) for r,v in zip(rows,l.detach())]
     assert np.allclose(loss.detach().numpy(),expected,atol=1e-4)

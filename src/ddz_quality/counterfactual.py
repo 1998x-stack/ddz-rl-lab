@@ -60,7 +60,7 @@ def rollout(world, action, team, rng_seed, policy=None, max_steps=200):
         return int(e.state.winner==team)
     return None
 
-def compare(engine, chosen, alternative, *, samples=128, seed=82026, policy=None, max_steps=200, alpha=.05):
+def compare(engine, chosen, alternative, *, samples=128, seed=82026, policy=None, max_steps=200, alpha=.05, belief_predictor=None):
     if type(samples) is not int or samples<2 or not 0<alpha<1 or max_steps<1:
         raise ValueError("invalid rollout settings")
     if chosen==alternative or chosen not in engine.legal_actions() or alternative not in engine.legal_actions():
@@ -69,9 +69,13 @@ def compare(engine, chosen, alternative, *, samples=128, seed=82026, policy=None
         raise ValueError("play phase only")
     team=Team.LANDLORD if engine.state.current_seat==engine.state.landlord else Team.FARMERS
     rng=random.Random(seed)
+    sampler=None
+    if belief_predictor is not None:
+        from ddz_belief.sampler import prepare_sampler
+        sampler=prepare_sampler(engine,belief_predictor)
     pairs=[]
     for i in range(samples):
-        world=sample_world(engine,rng)
+        world=sample_world(engine,rng) if sampler is None else sampler(rng)
         common=rng.getrandbits(48)
         a=rollout(world,chosen,team,common,policy,max_steps)
         b=rollout(world,alternative,team,common,policy,max_steps)
@@ -79,7 +83,7 @@ def compare(engine, chosen, alternative, *, samples=128, seed=82026, policy=None
             pairs.append((a,b))
     n=len(pairs)
     result={"requested":samples,"completed":n,"censored":samples-n,"seed":seed,
-            "sampler":"uniform_public_card_constraints_v1","policy":"reasonable" if policy is None else "supplied_frozen_policy",
+            "sampler":"uniform_public_card_constraints_v1" if sampler is None else "supplied_belief_posterior_v1","policy":"reasonable" if policy is None else "supplied_frozen_policy",
             "chosen_wins":sum(a for a,b in pairs),"alternative_wins":sum(b for a,b in pairs),
             "delta":None,"ci":None,"label":"inconclusive"}
     if n==samples:

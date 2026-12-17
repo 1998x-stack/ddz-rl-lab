@@ -17,6 +17,10 @@ class Context:
 
 def current_events(obs):
     events=obs.public_events
+    action_events={"CALLED","DECLINE_CALL","ROBBED","DECLINE_ROB","PLAYED","PASS"}
+    if (not events or any(e.sequence!=i+1 for i,e in enumerate(events)) or
+            sum(e.kind in action_events for e in events)!=obs.step_index):
+        raise ValueError("full uninterrupted public history required")
     starts=[i for i,e in enumerate(events) if e.kind=="DEALT"]
     if not starts or events[starts[-1]].public["deal_index"]!=obs.deal_index:
         raise ValueError("complete current-deal history required")

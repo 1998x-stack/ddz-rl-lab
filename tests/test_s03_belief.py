@@ -70,3 +70,26 @@ def test_joint_against_tiny_enumeration():
     w=[(x,comb(2,x)*exp(.7*x-.4*(1-x))) for x in (0,1)]
     p=w[1][1]/sum(v for _,v in w)
     assert b.marginals()[0,0,1]==pytest.approx(p)
+
+
+def test_sampler_bridge_and_empirical_marginals():
+    from ddz_belief.sampler import prepare_sampler
+    from ddz_quality.counterfactual import compare
+    e=start().engine
+    obs=e.observe(e.state.current_seat)
+    c=context(obs)
+    logits=[0.]*15
+    r=next(i for i,n in enumerate(c.free) if n)
+    logits[r]=1.2
+    b=Belief(c,logits)
+    rng=random.Random(102)
+    samples=[b.sample_counts(rng)[r] for _ in range(2000)]
+    assert np.mean(samples)==pytest.approx(float(b.marginals()[0,r]@np.arange(5)),abs=.09)
+    predictor=lambda o: Belief(context(o),logits)
+    sample=prepare_sampler(e,predictor)
+    assert sample(random.Random(2)).observe(obs.seat)==obs
+    other=sample_world(e,random.Random(22))
+    assert prepare_sampler(other,predictor)(random.Random(7)).state.hands==sample(random.Random(7)).state.hands
+    result=compare(e,obs.legal_actions[0],obs.legal_actions[1],samples=2,belief_predictor=predictor)
+    assert result["completed"]==2
+    assert result["sampler"]=="supplied_belief_posterior_v1"
