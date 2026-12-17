@@ -29,3 +29,19 @@ jobs:
           name: si-proof-${{ matrix.run-id }}
           path: runs/proof-*/report.json
           if-no-files-found: warn
+  proof-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[rl,dev]'
+      - run: |
+          mkdir -p runs
+          python scripts/si_proof_audit.py --output runs/proof-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: si-proof-regression
+          path: runs/proof-audit.json

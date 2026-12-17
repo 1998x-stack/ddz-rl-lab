@@ -17,3 +17,7 @@ Two seeds with fresh V2–V5 checkpoints (32 episodes each), fixed-state develop
 Run: OMP_NUM_THREADS=1 python scripts/si_proof_pilot.py --output runs/proof --run-id 33726
 
 For <=14 unseen cards the verifier independently generates exact pooled replies for every nonfinal action, rather than trusting the fast certificate. A direct legal finish takes precedence over other proofs. Replay-based tests additionally execute witnesses in multiple hypothetical worlds and check that both other seats have only PASS before the terminal move. Constructed teammate-lead example only tests legal reply-to-pair finish; it is not a proof of cooperation strategy. State budget caps residual expansions, not root candidate generation or elapsed wall time.
+
+## Regression on prior targeted stress cohort
+
+`python scripts/si_proof_audit.py --output proof-audit.json` reconstructs the same 120-deal Reasonable corpus (run 33690, development offset 400000, cap 30), checks previous missed witnesses and records new certificates. For each proof, execute the sequence in eight hypothetical worlds using the actual game engine, requiring only PASS responses until terminal victory. This reuses known development cases intentionally, not a holdout or population win-rate estimate.
