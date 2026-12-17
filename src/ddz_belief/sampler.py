@@ -5,6 +5,7 @@ observation. Never use sampled worlds as policy observations of the true game.
 """
 from .constraints import context
 from .distribution import Belief
+from .behavior_posterior import Posterior
 from ddz_core.state import Phase
 
 def prepare_sampler(engine,predictor=None):
@@ -14,7 +15,7 @@ def prepare_sampler(engine,predictor=None):
     obs=engine.observe(seat)
     expected=context(obs)
     posterior=Belief(expected) if predictor is None else predictor(obs)
-    if not isinstance(posterior,Belief) or posterior.context!=expected:
+    if not isinstance(posterior,(Belief,Posterior)) or posterior.context!=expected:
         raise ValueError("posterior must match acting player's public constraints")
     def sample(rng):
         world=engine.clone()
