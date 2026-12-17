@@ -1,0 +1,31 @@
+name: DBI Adaptive Search Pilot
+on:
+  push:
+    branches: [research/dbi-adaptive-search]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  endgame-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run-id: [33426, 33436]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e '.[rl,dev]'
+      - run: python -m pytest tests/test_dbi_endgame.py -q
+      - run: OMP_NUM_THREADS=1 python scripts/dbi_endgame.py --output runs/endgame-${{ matrix.run-id }} --run-id ${{ matrix.run-id }} --policy-episodes 32 --train-games 90 --deals 12 --samples 12 --particles 64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dbi-endgame-${{ matrix.run-id }}
+          path: runs/endgame-*/report.json
+          if-no-files-found: warn
