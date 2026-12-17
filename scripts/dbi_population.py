@@ -25,6 +25,7 @@ from ddz_belief.model import BeliefNet,conditional_nll
 from ddz_belief.distribution import Belief
 from ddz_belief.behavior_posterior import infer
 from ddz_belief.opponents import Population,infer_population
+from ddz_belief.behavior_data import decision_record,write_dataset
 from s03_belief_train import tensors
 from s03_deep_belief import scores
 
@@ -70,7 +71,7 @@ def assignments(names,games,seed):
         result.extend(block)
     return result[:games]
 
-def collect(models,names,run_id,split,games,offset=0,training=False):
+def collect(models,names,run_id,split,games,offset=0,training=False,trace=None):
     start=SeedManifest(run_id).start(split,offset=offset,count=games)
     actions=defaultdict(list)
     labels=[]
@@ -86,6 +87,7 @@ def collect(models,names,run_id,split,games,offset=0,training=False):
         local_actions=[]
         local_labels=[]
         local_eval=[]
+        local_trace=[]
         stages=set()
         for _ in range(200):
             if env.done:
@@ -93,8 +95,16 @@ def collect(models,names,run_id,split,games,offset=0,training=False):
             obs=env.current_observation()
             name=assignment[obs.seat]
             # Explicit wrapper: mostly actual frozen greedy policy, uniform support for all actions.
-            idx=(rng.randrange(len(obs.legal_actions)) if rng.random()<EXPLORATION
-                 else models[name].act(env.current_observation(event_limit=16),rng,0.).local_index)
+            exploratory=rng.random()<EXPLORATION
+            if exploratory:
+                idx=rng.randrange(len(obs.legal_actions))
+                greedy=(models[name].act(env.current_observation(event_limit=16),random.Random(0),0.).local_index
+                        if trace is not None else None)
+            else:
+                idx=models[name].act(env.current_observation(event_limit=16),rng,0.).local_index
+                greedy=idx
+            if trace is not None:
+                local_trace.append(decision_record(obs,name,idx,greedy,EXPLORATION))
             x=design(from_observation(obs))
             local_actions.append((name,x,idx))
             if obs.phase==Phase.PLAY:
@@ -117,6 +127,8 @@ def collect(models,names,run_id,split,games,offset=0,training=False):
                 actions[name].append((x,idx))
             labels.extend(local_labels)
             eval_rows.extend(local_eval)
+            if trace is not None:
+                trace.append({"deal_seed":start+i,"assignment":assignment,"decisions":local_trace})
     if not completed or (training and not labels) or (not training and not eval_rows):
         raise RuntimeError("no completed training/evaluation fixtures")
     meta={"requested":games,"completed":completed,"excluded":games-completed,
@@ -217,7 +229,13 @@ def run(output,run_id,episodes,train_games,dev_games,epochs,particles,hidden,man
     output.mkdir(parents=True,exist_ok=False)
     start=perf_counter()
     models,metadata=frozen_population(output,run_id,episodes,hidden,manifest)
-    acts,labels,_,tm=collect(models,KNOWN,run_id,"train",train_games,training=True)
+    trace=[]
+    acts,labels,_,tm=collect(models,KNOWN,run_id,"train",train_games,training=True,trace=trace)
+    dataset=output/"behavior-train.jsonl.gz"
+    write_dataset(dataset,trace,{n:metadata[n]["sha256"] for n in KNOWN},EXPLORATION)
+    tm["dataset_sha256"]=hashlib.sha256(dataset.read_bytes()).hexdigest()
+    tm["dataset_bytes"]=dataset.stat().st_size
+    del trace
     if set(acts)!=set(KNOWN):
         raise RuntimeError("missing training policy")
     pooled,loss=fit([x for a in acts.values() for x in a],epochs=epochs,seed=run_id)

@@ -30,6 +30,7 @@ jobs:
           path: |
             runs/dbi-*/report.json
             runs/dbi-*/direct.pt
+            runs/dbi-*/behavior-train.jsonl.gz
             runs/dbi-*/policies/*/best.weights.pt
             runs/dbi-*/policies/*/best.weights.pt.json
           if-no-files-found: warn

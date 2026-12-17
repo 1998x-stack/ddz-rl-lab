@@ -14,3 +14,7 @@ OMP_NUM_THREADS=1 python scripts/dbi_population.py --output runs/dbi --run-id 33
 ```
 
 Do not promote on pilot. Next gates: stronger frozen checkpoint populations, open-set style uncertainty, full sequence likelihood, phase-adaptive budgets, then search and decision-value tests.
+
+## Reusable training data
+
+`behavior-train.jsonl.gz` contains synthetic train-only trajectories grouped by initial seed, with model hash manifest, per-seat assigned family, acting player's rank hand, public context, legal semantic candidates and selected index, greedy index, and exact marginal probability under the explicit 10% uniform wrapper. This assumes frozen epsilon-zero selection is deterministic. No evaluation trajectories or hidden-hand labels are exported. The full training trace includes multiple seats' own hands and seed; never use these as inference inputs. CI artifacts contain generated simulator data only; no raw production/user replays are uploaded. File hash and size are reported. No source repository data commit.

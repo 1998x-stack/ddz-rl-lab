@@ -47,3 +47,21 @@ def test_style_responsibilities_marginalize_hands():
     p=infer_population(h,pop,random.Random(2),shrinkage=0.)
     assert np.allclose(pop.style_marginals(h,p)[1],[81/82,1/82])
     assert np.allclose(p.marginals(),Belief(c).marginals())
+
+
+def test_behavior_trace_probability_and_manifest(tmp_path):
+    import gzip,json
+    from ddz_env.environment import DDZEnv
+    from ddz_belief.behavior_data import decision_record,write_dataset,SCHEMA
+    obs=DDZEnv(3).current_observation()
+    a=decision_record(obs,"v2",0,0,.1)
+    b=decision_record(obs,"v2",1,0,.1)
+    assert a["behavior_probability"]==pytest.approx(.9+.1/len(obs.legal_actions))
+    assert b["behavior_probability"]==pytest.approx(.1/len(obs.legal_actions))
+    assert "seed" not in a and "hands" not in a
+    path=tmp_path/"data.jsonl.gz"
+    write_dataset(path,[{"deal_seed":3,"decisions":[a]}],{"v2":"a"*64},.1)
+    with gzip.open(path,"rt") as f:
+        rows=[json.loads(l) for l in f]
+    assert rows[0]["schema"]==SCHEMA and rows[0]["split"]=="train"
+    assert rows[1]["decisions"][0]["chosen_index"]==0
