@@ -78,7 +78,7 @@ def run(output,run_id,episodes,train_games,deals,samples,particles,hidden,manife
     models,metadata=frozen_population(output,run_id,episodes,hidden,manifest)
     acts,_,_,training=collect(models,KNOWN,run_id,"train",train_games,training=True)
     weights,losses=fit([x for values in acts.values() for x in values],epochs=6,seed=run_id)
-    budget=SearchBudget(belief=BeliefBudget(particles=particles,min_ess=min(8,particles)),samples=samples)
+    budget=SearchBudget(belief=BeliefBudget(particles=particles,min_ess=min(8,particles),condition_on_auction=False),samples=samples)
     results={}
     # Known and unseen opponent comparisons use disjoint deals. Base is V4.
     for opponent_name,offset in (("v2",0),("v5",100000)):
@@ -91,7 +91,7 @@ def run(output,run_id,episodes,train_games,deals,samples,particles,hidden,manife
             "policy_episodes":episodes,"policy_metadata":metadata,"training":training,"weights":weights.tolist(),
             "action_train_nll":losses,"budget":asdict(budget),"deals_per_opponent":deals,
             "base":"v4","continuation":"reasonable","results":results,
-            "note":"Development only. Fixed auction, greedy frozen competitors, behavior model trained with 10% exploration wrapper (policy shift). Both farmers use same candidate arm. Root rollout search; no perfect information minimax, no holdout."}
+            "note":"Development only. Fixed auction excluded from behavior evidence, greedy frozen competitors, behavior model trained with 10% exploration wrapper (policy shift). Both farmers use same candidate arm. Root rollout search; no perfect information minimax, no holdout."}
     with (output/"report.json").open("x") as f:
         json.dump(report,f,indent=2)
     print(json.dumps({k:v for k,v in report.items() if k not in ("policy_metadata","manifest","results")}|

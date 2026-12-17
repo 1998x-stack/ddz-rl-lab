@@ -59,3 +59,17 @@ def test_censor_falls_back(monkeypatch):
     monkeypatch.setattr("ddz_belief.endgame_search.rollout",lambda *a,**k:None)
     i,r=decide(e,0,mode="uniform",budget=b)
     assert i==0 and r["status"]=="censored" and r["scores"] is None
+
+
+def test_fixed_auction_not_behavior_evidence():
+    from ddz_belief.adaptive import PlayHistory
+    from ddz_belief.distribution import Belief
+    e=start(21).engine
+    obs=e.observe(e.state.current_seat)
+    h=PlayHistory(obs)
+    left=Belief(h.c).sample_counts(random.Random(1))
+    assert h.log_likelihood(left,np.ones(DIM))==0.
+    p,m=select(obs,np.ones(DIM),random.Random(2),"behavior",
+               BeliefBudget(hidden_limit=34,condition_on_auction=False))
+    assert m["effective"]=="uniform" and m["posterior_candidates"]==0
+    assert np.allclose(p.marginals(),Belief(h.c).marginals())
