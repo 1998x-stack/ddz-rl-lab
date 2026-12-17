@@ -1,3 +1,28 @@
+# DDZ RL Lab — Research 2.0 (S01 development)
+
+Learning, planning and multi-agent decision-making under imperfect information.
+
+**Current research work:** scientific seed isolation, decision provenance, and exact free-lead hand partition analysis. These changes do not demonstrate stronger play; the historical source is pinned at [legacy baseline](https://github.com/1998x-stack/ddz-rl-lab/tree/legacy/v12-baseline-7156466).
+
+- [Research master plan](docs/research/MASTER_PLAN.md)
+- [Frozen baseline](docs/research/BASELINE.md)
+- [Data and hand contracts](docs/research/CONTRACTS.md)
+- [Experimental protocol](docs/research/EXPERIMENT_PROTOCOL.md)
+- [S01 hand benchmark, diagnostics and V3-hand experiments](docs/research/S01_HAND_RESEARCH.md)
+
+```bash
+pip install -e '.[dev,rl,train]'
+pytest -q
+ddz-hand 3 3 4 4 5 5 A 2 --all-actions
+ddz-train train --seed 2026 --model-schema ddz-candidate-mlp-v2 --eval-opponent reasonable --output runs/s01-dev
+# Only after model selection: explicit holdout namespace
+ddz-train evaluate --checkpoint runs/s01-dev/best.weights.pt --seed 2026 --seed-split holdout --eval-opponent reasonable
+```
+
+Historical version notes follow for compatibility; their old "latest branch" labels are archival.
+
+---
+
 # DDZ RL Lab v11.0 — crash-safe local RL operations
 
 **Latest branch: `v11.0`.** A no-stakes, independent Dou Dizhu research simulator with a deterministic game core, partial-observation multi-agent ENV, role DMC baseline, historical opponents, model registry, local Web Arena and Loguru.

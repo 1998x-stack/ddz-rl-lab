@@ -27,9 +27,11 @@ def policy_fingerprint(weights_sha256: str, spec: dict,
     if not isinstance(weights_sha256, str) or not _HEX.fullmatch(weights_sha256):
         raise ValueError('invalid model weight hash')
     if not isinstance(spec, dict) or spec.get('schema') not in (
-            'ddz-candidate-mlp-v1', 'ddz-candidate-mlp-v2'):
+            'ddz-candidate-mlp-v1', 'ddz-candidate-mlp-v2', 'ddz-candidate-mlp-v3-hand'):
         raise ValueError('unknown model schema')
-    files = {name: hashlib.sha256((_ROOT / name).read_bytes()).hexdigest() for name in _FILES}
+    paths = _FILES + (('ddz_hand/features.py', 'ddz_hand/partition.py')
+                      if spec['schema'] == 'ddz-candidate-mlp-v3-hand' else ())
+    files = {name: hashlib.sha256((_ROOT / name).read_bytes()).hexdigest() for name in paths}
     manifest = {'identity_schema': 'ddz-complete-policy-v1',
                 'weights_sha256': weights_sha256,
                 'network_spec': dict(spec),

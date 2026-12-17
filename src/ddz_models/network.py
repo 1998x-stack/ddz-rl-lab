@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import torch
 from torch import nn
-from ddz_env.encoding import action_size, observation_size, action_size_v2, observation_size_v2
+from ddz_env.encoding import (action_size, observation_size, action_size_v2, observation_size_v2,
+                              action_size_v3, observation_size_v3)
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class NetworkSpec:
         expected = {
             "ddz-candidate-mlp-v1": (observation_size(), action_size()),
             "ddz-candidate-mlp-v2": (observation_size_v2(), action_size_v2()),
+            "ddz-candidate-mlp-v3-hand": (observation_size_v3(), action_size_v3()),
         }
         if (self.hidden <= 0 or self.schema not in expected or
                 (self.state_dim, self.action_dim) != expected[self.schema]):
@@ -26,6 +28,10 @@ class NetworkSpec:
     def v2(cls, hidden: int = 128) -> "NetworkSpec":
         return cls(observation_size_v2(), action_size_v2(), hidden,
                    "ddz-candidate-mlp-v2")
+
+    @classmethod
+    def v3(cls, hidden: int = 128) -> "NetworkSpec":
+        return cls(observation_size_v3(), action_size_v3(), hidden, "ddz-candidate-mlp-v3-hand")
 
     @classmethod
     def from_dict(cls, value: dict) -> "NetworkSpec":

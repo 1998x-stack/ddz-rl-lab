@@ -23,6 +23,8 @@ def encoder_ids(model_schema: str) -> dict[str, str]:
         return {"observation": ENCODER_VERSION, "action": ACTION_ENCODER_VERSION}
     if model_schema == "ddz-candidate-mlp-v2":
         return {"observation": ENCODER_VERSION_V2, "action": ACTION_ENCODER_VERSION_V2}
+    if model_schema == "ddz-candidate-mlp-v3-hand":
+        return {"observation": "ddz-observation-v3-hand", "action": "ddz-action-v3-hand"}
     raise ValueError("unsupported model schema")
 
 
@@ -144,3 +146,22 @@ def encode_action_v2(obs: PlayerObservation, action: Action) -> tuple[float, ...
     if len(values) != action_size_v2() or not all(0 <= x <= 1 for x in values):
         raise AssertionError("v2 action feature mismatch")
     return tuple(values)
+
+
+def observation_size_v3():
+    return observation_size_v2() + 2
+
+
+def action_size_v3():
+    return action_size_v2() + 4
+
+
+def encode_observation_v3(obs):
+    from ddz_hand.features import state_features
+    extra = state_features(obs.own_counts) if obs.phase == Phase.PLAY else (0., 0.)
+    return encode_observation_v2(obs) + extra
+
+
+def encode_action_v3(obs, action):
+    from ddz_hand.features import action_features
+    return encode_action_v2(obs, action) + action_features(obs.own_counts, action)

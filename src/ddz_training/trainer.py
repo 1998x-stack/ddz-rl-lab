@@ -13,6 +13,7 @@ import time
 import torch
 from torch.nn import functional as F
 from loguru import logger
+from ddz_data.seeds import SeedManifest, SCHEME, LEGACY
 from ddz_models.network import NetworkSpec
 from ddz_models.policy import RoleBundle, ROLES
 from ddz_eval.tournament import evaluate_bundle
@@ -29,6 +30,7 @@ class TrainConfig:
     eval_every: int = 40
     eval_opponent: str = 'random'
     seed: int = 2026
+    seed_scheme: str = SCHEME
     hidden: int = 128
     lr: float = .0003
     epsilon: float = .15
@@ -52,6 +54,9 @@ class TrainConfig:
     bid_counterfactual_deals: int = 0
 
     def __post_init__(self) -> None:
+        manifest = SeedManifest(self.seed, self.seed_scheme)
+        manifest.start('train', count=self.episodes)
+        manifest.start('development', count=self.eval_games)
         positives = ("episodes", "batch_episodes", "eval_games", "eval_every", "hidden",
                      "max_steps", "actor_workers", "replay_capacity", "replay_sample_size",
                      "updates_per_batch")
@@ -75,7 +80,7 @@ class TrainConfig:
             raise ValueError("reviewed feedback vectors require v2 encoder")
         if self.learning_target_version != "ddz-team-normalized-pairwise-v1":
             raise ValueError("unknown training target contract")
-        if self.model_schema not in {"ddz-candidate-mlp-v1", "ddz-candidate-mlp-v2"}:
+        if self.model_schema not in {"ddz-candidate-mlp-v1", "ddz-candidate-mlp-v2", "ddz-candidate-mlp-v3-hand"}:
             raise ValueError("unsupported model_schema")
         if self.eval_opponent not in {'random', 'reasonable'}:
             raise ValueError('eval_opponent must be random or reasonable')
@@ -91,15 +96,19 @@ class Experience:
     preferred_action: tuple[float, ...] | None = None
     alternative_action: tuple[float, ...] | None = None
     deal_id: str = ''
+    selection_mode: str = "unknown"
+    behavior_probability: float | None = None
 
 
 class DMCTrainer:
     def __init__(self, config: TrainConfig):
         self.config = config
+        self.seed_manifest = SeedManifest(config.seed, config.seed_scheme)
         torch.manual_seed(config.seed)
         torch.set_num_threads(1)
         self.rng = random.Random(config.seed)
-        spec = (NetworkSpec.v2(config.hidden) if config.model_schema == "ddz-candidate-mlp-v2"
+        spec = (NetworkSpec.v3(config.hidden) if config.model_schema == "ddz-candidate-mlp-v3-hand"
+                else NetworkSpec.v2(config.hidden) if config.model_schema == "ddz-candidate-mlp-v2"
                 else NetworkSpec(hidden=config.hidden))
         self.bundle = RoleBundle(spec, config.device)
         self.optimizers = {role: torch.optim.Adam(net.parameters(), lr=config.lr)
@@ -197,6 +206,8 @@ class DMCTrainer:
                 "bid_epsilon" not in saved or
                 saved.get("learning_target_version") != self.config.learning_target_version):
             raise ValueError("cannot resume legacy checkpoint with deal-aware bid targets")
+        if saved.get("seed_scheme", LEGACY) != self.config.seed_scheme:
+            raise ValueError("cannot resume with changed seed scheme; use legacy-offset-v1 for old runs")
         for field in ("seed", "hidden", "lr", "epsilon", "bid_epsilon",
                       "batch_episodes", "max_steps", "eval_opponent",
                       "actor_workers", "replay_capacity", "replay_sample_size",
@@ -221,14 +232,21 @@ class DMCTrainer:
         from .actors import ActorPool
         evaluated_at: int | None = None
         target = self.episodes_seen + self.config.episodes
+        self.seed_manifest.start("train", count=target)
+        manifest_path = self.output / "seed_manifest.json"
+        import json
+        manifest_data = self.seed_manifest.describe()
+        if manifest_path.exists() and json.loads(manifest_path.read_text()) != manifest_data:
+            raise ValueError("output directory has a different seed manifest")
+        manifest_path.write_text(json.dumps(manifest_data, indent=2) + "\n")
         with ActorPool(self.config.actor_workers) as pool:
             while self.episodes_seen < target:
                 remaining = target - self.episodes_seen
                 until_update = self.config.batch_episodes - self.episodes_seen % self.config.batch_episodes
                 until_eval = self.config.eval_every - self.episodes_seen % self.config.eval_every
                 count = min(remaining, until_update, until_eval)
-                seeds = [self.config.seed + 100000 + i
-                         for i in range(self.episodes_seen, self.episodes_seen + count)]
+                start = self.seed_manifest.start("train", self.episodes_seen, count)
+                seeds = list(range(start, start + count))
                 before = time.monotonic()
                 results = self._collect(seeds, pool=pool)
                 self.meter.record(results)
@@ -351,7 +369,7 @@ class DMCTrainer:
                 "reviewed_pairwise_update loss={:.4f}",float(loss.item()))
 
     def _evaluate_and_save(self) -> None:
-        result = evaluate_bundle(self.bundle, self.config.seed + 200000,
+        result = evaluate_bundle(self.bundle, self.seed_manifest.start("development", count=self.config.eval_games),
                                  self.config.eval_games, self.config.max_steps,
                                  play_opponent=self.config.eval_opponent)
         score = float(result["balanced_score"])

@@ -44,11 +44,12 @@ def label_samples(data: list[tuple[str, tuple[float, ...], tuple[float, ...], in
     result = []
     for entry in data:
         role, state, action, seat, deal, *extra = entry
-        good, bad, deal_id = (extra if extra else (None, None, ''))
+        good, bad, deal_id = (extra[:3] if extra else (None, None, ''))
+        mode, probability = extra[3:] if len(extra) == 5 else ('unknown', None)
         # Abandoned auction labels are opportunity costs, not a later deal's win.
         target = (-redeal_penalty if deal < final_deal or truncated
                   else (1.0 if reward[seat] > 0 else -1.0))
-        result.append(Experience(role, state, action, seat, target, good, bad, deal_id))
+        result.append(Experience(role, state, action, seat, target, good, bad, deal_id, mode, probability))
     return result
 
 
@@ -111,7 +112,8 @@ def rollout_actor(seed: int) -> ActorResult:
             assert choice.observation_features is not None and choice.action_features is not None
             data.append((choice.role, choice.observation_features,
                          choice.action_features, obs.seat,
-                         obs.deal_index, good, bad, f'{seed}:{obs.deal_index}'))
+                         obs.deal_index, good, bad, f'{seed}:{obs.deal_index}',
+                         choice.selection_mode, choice.behavior_probability))
         env.step(choice.local_index, include_digest=False)
         decisions += 1
     if not env.done:
