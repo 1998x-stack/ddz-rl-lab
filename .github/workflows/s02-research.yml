@@ -1,0 +1,79 @@
+name: S02 Research Pilot
+on:
+  push:
+    branches: [research/s02-deep-hand]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  solver-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .
+      - name: Matched 2000-case solver benchmark
+        run: |
+          mkdir -p runs
+          python -m ddz_hand.solver_benchmark --cases 2000 --max-states 2000 --output runs/s02-solvers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s02-solvers
+          path: runs/s02-solvers.json
+          if-no-files-found: warn
+  learning-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e '.[rl]'
+      - name: Three independent seeds and two small budgets
+        run: |
+          OMP_NUM_THREADS=1 python scripts/s02_learning_curve.py --output runs/s02-pilot --run-ids 82026 82027 82028 --budgets 8 32 --deals 10 --hidden 16
+      - name: Audit two actual pilot checkpoints
+        run: |
+          OMP_NUM_THREADS=1 python scripts/s02_model_audit.py --checkpoint runs/s02-pilot/n32-seed82026/v2/best.weights.pt --output runs/s02-audit-v2 --games 5 --max-cases 5 --samples 32
+          OMP_NUM_THREADS=1 python scripts/s02_model_audit.py --checkpoint runs/s02-pilot/n32-seed82026/hand/best.weights.pt --output runs/s02-audit-hand --games 5 --max-cases 5 --samples 32
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s02-learning-pilot
+          path: |
+            runs/s02-pilot/summary.json
+            runs/s02-pilot/n*/report.json
+            runs/s02-audit-*/summary.json
+          if-no-files-found: warn
+  parity-survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: kwai/DouZero
+          ref: 718a5c920bf3361e34178a38f3b80458e176b351
+          path: upstream-douzero
+          persist-credentials: false
+      - run: python -m pip install -e '.[rl]'
+      - name: Weight-free rule parity survey
+        run: |
+          mkdir -p runs
+          PYTHONPATH="$PWD/upstream-douzero" python scripts/s02_douzero_parity.py --deals 20 --output runs/s02-parity.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s02-parity
+          path: runs/s02-parity.json
+          if-no-files-found: warn
