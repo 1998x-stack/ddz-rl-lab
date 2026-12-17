@@ -17,3 +17,7 @@ Next: larger full-game scaling/continuation ablation, stronger checkpoints, inde
 ## Independent whole-game pilot
 
 An additional eight development deals per replicate (offset 300000, distinct from fixed-state offset 200000), both roles vs V5, compare original V4, Reasonable continuation at smallest/largest budget and V4 continuation at smallest/largest budget. Uniform search only; base and opponent weights fixed across arms, fixed auction. All matches must finish; paired deal-cluster intervals. This is exploratory actual win rate, not the fixed-state reference score. Set --match-deals 0 to skip. No holdout.
+
+## Targeted stress corpus
+
+The first eligible fixture per deal can be sparse and miss rare tactical categories. A separate 120-deal Reasonable-policy cohort retains all eligible positions, then selects up to 30 distinct-deal examples per tag, taking the last position for a given deal/tag. Union deduplication and replay digest validation. Overlapping tags and correlated positions are intentional; this is a regression corpus, not a representative sample or new statistical cohort. No hidden truth is used to tag actions. Do not mix its counts with the independent scaling sample.

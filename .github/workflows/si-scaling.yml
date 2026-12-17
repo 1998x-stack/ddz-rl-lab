@@ -29,3 +29,19 @@ jobs:
           name: si-scaling-${{ matrix.run-id }}
           path: runs/si-*/report.json
           if-no-files-found: warn
+  stress-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[rl,dev]'
+      - run: |
+          mkdir -p runs
+          python scripts/si_stress_corpus.py --output runs/si-stress.json --deals 120 --cap 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: si-stress-corpus
+          path: runs/si-stress.json

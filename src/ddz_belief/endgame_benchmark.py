@@ -53,8 +53,8 @@ def annotate(obs,base):
         tags.append("general")
     return tuple(tags),tuple(certified),tuple(losses)
 
-def collect(base,opponent,start,deals,budget=SearchBudget()):
-    """First eligible candidate-team decision per deal; alternate candidate role."""
+def collect(base,opponent,start,deals,budget=SearchBudget(),*,first_only=True):
+    """Alternate candidate role; first-only for inference, all for stress corpus."""
     fixtures=[]
     for i in range(deals):
         env=DDZEnv(start+i)
@@ -74,7 +74,8 @@ def collect(base,opponent,start,deals,budget=SearchBudget()):
                 if ours and eligibility(o,budget)=="eligible":
                     tags,certified,losses=annotate(o,idx)
                     fixtures.append(Fixture(start+i,tuple(prefix),idx,tags,certified,losses,env.engine.state_digest()))
-                    break
+                    if first_only:
+                        break
             prefix.append(idx)
             env.step(idx,include_digest=False)
         else:
