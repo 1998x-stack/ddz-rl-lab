@@ -8,7 +8,8 @@ from ddz_core.state import Phase, PlayerObservation
 from ddz_env.baselines import reasonable_action_index, reasonable_action_score
 from ddz_env.encoding import (encode_action, encode_observation,
                               encode_action_v2, encode_observation_v2,
-                              encode_action_v3, encode_observation_v3)
+                              encode_action_v3, encode_observation_v3, encode_action_v4, encode_observation_v4,
+                              encode_action_v5, encode_observation_v5)
 from .network import CandidateQNetwork, NetworkSpec
 
 ROLES = ("bid", "landlord", "farmer_up", "farmer_down")
@@ -36,12 +37,20 @@ class RoleBundle:
         self.models = {role: CandidateQNetwork(self.spec).to(self.device) for role in ROLES}
 
     def encode_observation(self, obs: PlayerObservation) -> tuple[float, ...]:
+        if self.spec.schema == 'ddz-candidate-mlp-v5-control':
+            return encode_observation_v5(obs)
+        if self.spec.schema == 'ddz-candidate-mlp-v4-exact':
+            return encode_observation_v4(obs)
         if self.spec.schema == 'ddz-candidate-mlp-v3-hand':
             return encode_observation_v3(obs)
         return (encode_observation_v2(obs) if self.spec.schema == "ddz-candidate-mlp-v2"
                 else encode_observation(obs))
 
     def encode_action(self, obs: PlayerObservation, action) -> tuple[float, ...]:
+        if self.spec.schema == 'ddz-candidate-mlp-v5-control':
+            return encode_action_v5(obs, action)
+        if self.spec.schema == 'ddz-candidate-mlp-v4-exact':
+            return encode_action_v4(obs, action)
         if self.spec.schema == 'ddz-candidate-mlp-v3-hand':
             return encode_action_v3(obs, action)
         return (encode_action_v2(obs, action) if self.spec.schema == "ddz-candidate-mlp-v2"
@@ -67,7 +76,7 @@ class RoleBundle:
         exploratory = rng.random() < epsilon
         mode = 'greedy'
         probability = None
-        if self.spec.schema in ("ddz-candidate-mlp-v2", "ddz-candidate-mlp-v3-hand") and obs.phase == Phase.PLAY:
+        if self.spec.schema in ("ddz-candidate-mlp-v2", "ddz-candidate-mlp-v3-hand", "ddz-candidate-mlp-v4-exact", "ddz-candidate-mlp-v5-control") and obs.phase == Phase.PLAY:
             actions = obs.legal_actions
             finish = [i for i, action in enumerate(actions)
                       if action.kind == ActionKind.PLAY and action.counts == obs.own_counts]

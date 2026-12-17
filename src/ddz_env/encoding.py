@@ -25,6 +25,10 @@ def encoder_ids(model_schema: str) -> dict[str, str]:
         return {"observation": ENCODER_VERSION_V2, "action": ACTION_ENCODER_VERSION_V2}
     if model_schema == "ddz-candidate-mlp-v3-hand":
         return {"observation": "ddz-observation-v3-hand", "action": "ddz-action-v3-hand"}
+    if model_schema == "ddz-candidate-mlp-v4-exact":
+        return {"observation":"ddz-observation-v4-exact","action":"ddz-action-v4-exact"}
+    if model_schema == "ddz-candidate-mlp-v5-control":
+        return {"observation":"ddz-observation-v5-control","action":"ddz-action-v5-control"}
     raise ValueError("unsupported model schema")
 
 
@@ -165,3 +169,32 @@ def encode_observation_v3(obs):
 def encode_action_v3(obs, action):
     from ddz_hand.features import action_features
     return encode_action_v2(obs, action) + action_features(obs.own_counts, action)
+
+
+def observation_size_v4():
+    return observation_size_v3()
+
+def action_size_v4():
+    return action_size_v3()
+
+def observation_size_v5():
+    return observation_size_v4()+5
+
+def action_size_v5():
+    return action_size_v4()+7
+
+def encode_observation_v4(obs):
+    from ddz_hand.exact_features import state_features
+    return encode_observation_v2(obs)+(state_features(obs.own_counts) if obs.phase==Phase.PLAY else (0.,0.))
+
+def encode_action_v4(obs,action):
+    from ddz_hand.exact_features import action_features
+    return encode_action_v2(obs,action)+action_features(obs.own_counts,action)
+
+def encode_observation_v5(obs):
+    from ddz_hand.control import state_features
+    return encode_observation_v4(obs)+(state_features(obs) if obs.phase==Phase.PLAY else (0.,)*5)
+
+def encode_action_v5(obs,action):
+    from ddz_hand.control import action_features
+    return encode_action_v4(obs,action)+action_features(obs,action)

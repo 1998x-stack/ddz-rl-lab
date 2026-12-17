@@ -80,7 +80,7 @@ class TrainConfig:
             raise ValueError("reviewed feedback vectors require v2 encoder")
         if self.learning_target_version != "ddz-team-normalized-pairwise-v1":
             raise ValueError("unknown training target contract")
-        if self.model_schema not in {"ddz-candidate-mlp-v1", "ddz-candidate-mlp-v2", "ddz-candidate-mlp-v3-hand"}:
+        if self.model_schema not in {"ddz-candidate-mlp-v1", "ddz-candidate-mlp-v2", "ddz-candidate-mlp-v3-hand", "ddz-candidate-mlp-v4-exact", "ddz-candidate-mlp-v5-control"}:
             raise ValueError("unsupported model_schema")
         if self.eval_opponent not in {'random', 'reasonable'}:
             raise ValueError('eval_opponent must be random or reasonable')
@@ -107,7 +107,9 @@ class DMCTrainer:
         torch.manual_seed(config.seed)
         torch.set_num_threads(1)
         self.rng = random.Random(config.seed)
-        spec = (NetworkSpec.v3(config.hidden) if config.model_schema == "ddz-candidate-mlp-v3-hand"
+        spec = (NetworkSpec.v5(config.hidden) if config.model_schema == "ddz-candidate-mlp-v5-control"
+                else NetworkSpec.v4(config.hidden) if config.model_schema == "ddz-candidate-mlp-v4-exact"
+                else NetworkSpec.v3(config.hidden) if config.model_schema == "ddz-candidate-mlp-v3-hand"
                 else NetworkSpec.v2(config.hidden) if config.model_schema == "ddz-candidate-mlp-v2"
                 else NetworkSpec(hidden=config.hidden))
         self.bundle = RoleBundle(spec, config.device)
